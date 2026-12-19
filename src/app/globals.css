@@ -1,26 +1,80 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --aws-orange: #FF9900;
+  --aws-orange-hover: #EC8B00;
+  --aws-navy: #232F3E;
+  --aws-midnight: #071426;
+  --aws-deep: #030B17;
+  --aws-electric: #0972D3;
+  --aws-cyan: #00CFFF;
+  --aws-purple: #8C4FFF;
+  --aws-white: #FFFFFF;
+  --aws-light: #F3F6F9;
+  --aws-secondary-text: #B6C2D1;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-aws-orange: var(--aws-orange);
+  --color-aws-orange-hover: var(--aws-orange-hover);
+  --color-aws-navy: var(--aws-navy);
+  --color-aws-midnight: var(--aws-midnight);
+  --color-aws-deep: var(--aws-deep);
+  --color-aws-electric: var(--aws-electric);
+  --color-aws-cyan: var(--aws-cyan);
+  --color-aws-purple: var(--aws-purple);
+  --color-aws-light: var(--aws-light);
+  --color-aws-secondary: var(--aws-secondary-text);
+  --font-sans: "Amazon Ember", var(--font-inter), var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  --font-display: "Amazon Ember", var(--font-dm-sans), var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--aws-deep);
+  color: var(--aws-white);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle enterprise grid pattern for dark sections */
+.bg-aws-grid {
+  background-image:
+    linear-gradient(to right, rgba(9, 114, 211, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 114, 211, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.bg-aws-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(35, 47, 62, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(35, 47, 62, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #030B17;
+}
+::-webkit-scrollbar-thumb {
+  background: #232F3E;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FF9900;
 }

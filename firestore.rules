@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null &&
+        request.auth.token.email.matches('.*@nusaputra\\.ac\\.id$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin';
+    }
+
+    function isCommittee() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/committeeMembers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/committeeMembers/$(request.auth.uid)).data.status == 'active';
+    }
+
+    match /site/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /enterprise/{document=**} {
+      allow read: if isAdmin() || isCommittee();
+      allow write: if isAdmin() || isCommittee();
+    }
+
+    match /admins/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /committeeMembers/{userId} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow write: if isAdmin();
+    }
+  }
+}
