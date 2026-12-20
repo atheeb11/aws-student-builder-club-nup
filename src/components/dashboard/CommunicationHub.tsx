@@ -22,6 +22,13 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
   const [msgText, setMsgText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
+  const channels=CHANNELS.filter(ch=>ch.id===account.teamId||account.accessLevel==="super_admin");
+  const peers=state.committee.filter(c=>c.id!==account.id&&c.status==="active");
+  const directId=(peer:string)=>"dm:"+[account.id,peer].sort().join(":");
+  const changeChannel=(id:string)=>{
+    setActiveChannel(id);
+    setSearchQuery("");
+  };
   const channelMessages = useMemo(() => {
     return state.messages.filter((m) => {
       if (m.channelId !== activeChannel) return false;
@@ -51,17 +58,28 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <label className="club-select-filter ws-channel">
+        <span>Conversation</span>
+        <select value={activeChannel} onChange={e=>changeChannel(e.target.value)}>
+          <optgroup label="Team channels">
+            {channels.map(ch=><option key={ch.id} value={ch.id}>{ch.label}</option>)}
+          </optgroup>
+          {!!peers.length&&<optgroup label="Direct messages">
+            {peers.map(peer=><option key={peer.id} value={directId(peer.id)}>{peer.fullName}</option>)}
+          </optgroup>}
+        </select>
+      </label>
       {/* Channels & Direct Messages */}
-      <div className={`lg:col-span-4 rounded-2xl border p-4 space-y-5 ${cardClass}`}>
+      <div className={`hidden lg:block lg:col-span-4 rounded-2xl border p-4 space-y-5 ${cardClass}`}>
         <div className="space-y-2">
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-65">
             Operational Team Channels
           </div>
-          {CHANNELS.filter(ch => ch.id === account.teamId || account.accessLevel === "super_admin").map((ch) => (
+          {channels.map((ch) => (
             <button
               key={ch.id}
               type="button"
-              onClick={() => setActiveChannel(ch.id)}
+              onClick={() => changeChannel(ch.id)}
               className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                 activeChannel === ch.id
                   ? "bg-[#FF9900] text-[#030B17]"
@@ -79,16 +97,13 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
             Direct Messages
           </div>
           <div className="max-h-56 overflow-y-auto space-y-1">
-            {state.committee
-              .filter((c) => c.id !== account.id && c.status==="active")
-              .map((peer) => {
-                const dmId = [account.id, peer.id].sort().join(":");
-                const channelId = `dm:${dmId}`;
+            {peers.map((peer) => {
+                const channelId = directId(peer.id);
                 return (
                   <button
                     key={peer.id}
                     type="button"
-                    onClick={() => setActiveChannel(channelId)}
+                    onClick={() => changeChannel(channelId)}
                     className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs cursor-pointer ${
                       activeChannel === channelId
                         ? "bg-[#0972D3] text-white"
@@ -111,7 +126,7 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
 
       {/* Chat Stream */}
       <div
-        className={`lg:col-span-8 rounded-2xl border flex flex-col h-[560px] ${cardClass}`}
+        className={`ws-chat lg:col-span-8 rounded-2xl border flex flex-col h-[560px] ${cardClass}`}
       >
         <div className="p-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 font-bold text-sm">
@@ -122,7 +137,7 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
             )}
             <span>
               {CHANNELS.find((c) => c.id === activeChannel)?.label ||
-                "Direct Message"}
+                peers.find(person=>directId(person.id)===activeChannel)?.fullName || "Direct message"}
             </span>
           </div>
           <div className="relative w-52">
@@ -131,13 +146,13 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search messages..."
+              aria-label="Search messages" placeholder="Search messages…"
               className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs ${innerClass}`}
             />
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div key={activeChannel} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
           {channelMessages.length === 0 ? (
             <div className="h-full flex items-center justify-center text-xs opacity-65">
               No messages in this channel yet. Start the conversation below.
@@ -155,7 +170,7 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
                   className="w-8 h-8 rounded-lg object-cover object-top shrink-0"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold">{m.senderName}</span>
                     <span className="text-[10px] opacity-60">
                       {formatJakartaDate(m.createdAt)}
@@ -177,7 +192,7 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
             type="text"
             value={msgText}
             onChange={(e) => setMsgText(e.target.value)}
-            placeholder="Write a message" maxLength={3000} disabled={save.saving}
+            aria-label="Write a message" placeholder="Write a message" maxLength={3000} disabled={save.saving}
             className={`min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border text-xs ${innerClass}`}
           />
           <button

@@ -5,7 +5,7 @@ import {ArrowUpRight,ChevronRight, Plus} from "lucide-react";
 import type {ApprovalItem, CommitteeAccount} from "@/types/enterprise";
 import {isPresident,permits,requests} from "@/lib/permissions";
 import {formatJakartaDate,useEnterprise} from "@/context/EnterpriseContext";
-import {data,Field,Find,human,Panel,Popup,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
+import {data,Field,Find,human,Panel,Popup,SaveButton,StateLabel,StatusFilters,useSave} from "./WorkspaceUI";
 
 export function ApprovalCenterModule({account:a,compose=false,initial}:{account:CommitteeAccount;compose?:boolean;initial?:string}){
  const {state}=useEnterprise();
@@ -30,8 +30,10 @@ export function ApprovalCenterModule({account:a,compose=false,initial}:{account:
  const matches=(item:ApprovalItem,k:string)=>k==="all"||(k==="mine"?item.submittedById===a.id:item.decision===k);
  const list=state.approvals.filter(q=>matches(q,filter)&&(q.title+" "+q.submittedByName+" "+human(q.type)).toLowerCase().includes(query.trim().toLowerCase())).sort((x,y)=>Date.parse(y.updatedAt)-Date.parse(x.updatedAt));
  return <div className="club-directory">
-  <div className="club-filters" aria-label="Approval status">{[...(all?["pending","mine"]:[]),"all",...(!all?["pending"]:[]),"revision_required","approved","rejected"].map(k=>
-   <button key={k} aria-pressed={filter===k} onClick={()=>select(k)}>{k==="revision_required"?"Changes requested":human(k)}<span>{state.approvals.filter(q=>matches(q,k)).length}</span></button>)}</div>
+  <StatusFilters label="Approval status" value={filter} onChange={select}
+   options={[...(all?["pending","mine"]:[]),"all",...(!all?["pending"]:[]),"revision_required","approved","rejected"].map(value=>({
+    value,label:value==="revision_required"?"Changes requested":human(value),count:state.approvals.filter(q=>matches(q,value)).length,
+   }))}/>
   <div className="club-directory-tools"><Find value={query} onChange={search} label="Search title, type or submitter"/><div className="club-actions">{save.refresh}
    {permits(a,"proposals","create")&&<button className="club-btn primary" onClick={()=>{save.clear();open("new")}}><Plus size={16}/>New proposal</button>}</div></div>
   {!active&&save.feedback}

@@ -64,9 +64,10 @@ export function DashboardShell({title,portalLabel,navGroups,activeTab,onSelectTa
     if(!dialog)return;
     dialog.showModal();
     if(popup==="search")dialog.querySelector("input")?.focus();
+    if(popup==="menu")dialog.querySelector('[aria-current="page"]')?.scrollIntoView({block:"nearest",behavior:"instant"});
     return ()=>dialog.close();
   },[popup]);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     window.scrollTo({top:0,behavior:"instant"});
     document.title=(current?.label||title)+" · "+title+" | AWS Student Builder Club";
   },[activeTab,current?.label,title]);
@@ -86,12 +87,12 @@ export function DashboardShell({title,portalLabel,navGroups,activeTab,onSelectTa
   </>;
   return <div className="club-ui club-admin" data-mode={darkMode?"dark":"light"} data-compact={collapsed}>
     <header className="club-header">
+      <button className="club-icon club-mobile" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={popup==="menu"} onClick={()=>setPopup("menu")}><Menu size={21}/></button>
       <div className="club-brandzone"><ClubBrand/></div>
       <div className="club-bar">
         <button className="club-icon club-desktop" aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>setCollapsed(v=>!v)}>
           {collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}
         </button>
-        <button className="club-icon club-mobile" aria-label="Open navigation" onClick={()=>setPopup("menu")}><Menu size={21}/></button>
         <div className="club-crumb"><span>{title}</span><ChevronRight size={14}/><strong>{current?.label||portalLabel}</strong></div>
         <div className="club-tools" ref={toolbar}>
           <button className="club-find" aria-label="Find a page" onClick={openSearch}>
@@ -118,6 +119,7 @@ export function DashboardShell({title,portalLabel,navGroups,activeTab,onSelectTa
               {state.committee.map(c=><option key={c.id} value={c.id}>{c.fullName} · {c.position}</option>)}</select></label>}
             {pages.some(p=>p.id==="profile")&&<button onClick={()=>select("profile")}><UserRound size={16}/>My profile</button>}
             {account.accessLevel==="super_admin"&&<a href={onSwitchAccount?"/admin":"/committee"}><ArrowUpRight size={16}/>{onSwitchAccount?"Administration":"Committee dashboard"}</a>}
+            <ThemeButton withText/>
             <button onClick={()=>setLanguage(language==="en"?"id":"en")}><Globe size={16}/>Site language · {language==="en"?"English":"Indonesia"}</button>
             {typeof document!=="undefined"&&document.fullscreenEnabled&&<button onClick={()=>{setPopup(null);void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}}>
               {full?<Minimize2 size={16}/>:<Maximize2 size={16}/>}{full?"Exit full screen":"Full screen"}</button>}
@@ -132,14 +134,18 @@ export function DashboardShell({title,portalLabel,navGroups,activeTab,onSelectTa
       <div className="club-module">{children}</div>
     </main>
     <dialog aria-label="Dashboard navigation" className="club-drawer" ref={drawer} onCancel={()=>setPopup(null)} onClick={e=>{if(e.target===drawer.current)setPopup(null)}}>
-      <div><div className="club-drawer-head"><ClubBrand/><button aria-label="Close menu" className="club-icon" onClick={()=>setPopup(null)}><X size={19}/></button></div>{nav(false)}</div>
+      {popup==="menu"&&<div>
+        <div className="club-drawer-head"><ClubBrand/><button aria-label="Close menu" className="club-icon" onClick={()=>setPopup(null)}><X size={19}/></button></div>
+        <button className="club-drawer-search" onClick={openSearch}><Search size={17}/>Find a page</button>
+        {nav(false)}
+      </div>}
     </dialog>
     <dialog className="club-searchbox" ref={searchBox} aria-label="Find a page" onCancel={()=>setPopup(null)} onClick={e=>{if(e.target===searchBox.current)setPopup(null)}}>
-      <div><label><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&shown.length)select(shown[0].id)}} placeholder="Search dashboard pages" aria-label="Search dashboard pages"/>
+      {popup==="search"&&<div><label><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&shown.length)select(shown[0].id)}} placeholder="Search dashboard pages" aria-label="Search dashboard pages"/>
         <button className="club-icon" aria-label="Close search" onClick={()=>setPopup(null)}><X size={18}/></button></label>
         {shown.map(i=><button key={i.id} onClick={()=>select(i.id)}>{i.icon}{i.label}<ChevronRight size={15}/></button>)}
         {!shown.length&&<p className="club-empty">No matching pages</p>}
-      </div>
+      </div>}
     </dialog>
   </div>;
 }

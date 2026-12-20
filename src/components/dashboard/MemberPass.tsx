@@ -1,8 +1,7 @@
 import {ClubBrand} from "./PortalUI";
 
 // Contour lines and two ridges, drawn as one scalable print illustration.
-function Ridge(){
-  return <svg viewBox="0 0 540 322" className="club-ridge" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+const ridge = <svg viewBox="0 0 540 322" className="club-ridge" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
     <circle cx="429" cy="105" r="41" fill="#f9a637"/>
     <g fill="none" stroke="#a2bdd7" strokeWidth=".7" opacity=".23">
       {[55,72,90,109,130,154,180].map(r=><circle key={r} cx="429" cy="105" r={r}/>)}
@@ -16,11 +15,10 @@ function Ridge(){
     {Array.from({length:16},(_,i)=>
       <path key={i} d={`M110 ${215+7*i} Q 267 ${283+8*i} 390 ${247+9*i} T 570 ${238+6*i}`} stroke="#6892a6" strokeWidth=".8" opacity=".4" fill="none"/>)}
   </svg>;
-}
 
 export function MemberPass({name,registration,caption,numberLabel}:{name:string;registration:string;caption:string;numberLabel:string}){
   return <article className="club-pass">
-    <Ridge/>
+    {ridge}
     <div className="club-pass-text">
       <div className="club-pass-brand"><ClubBrand/></div>
       <div>

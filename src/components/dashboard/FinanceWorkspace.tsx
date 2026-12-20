@@ -1,20 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import {Plus,ChevronRight} from "lucide-react";
 import {formatIDR,formatJakartaDate,useEnterprise} from "@/context/EnterpriseContext";
 import {isPresident,permits} from "@/lib/permissions";
 import type {CommitteeAccount} from "@/types/enterprise";
-import {data,Field,Panel,Popup,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
+import {ComparisonBars,data,Field,Panel,Popup,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
 
 export function FinanceWorkspace({account:a}:{account:CommitteeAccount}){
   const {state}=useEnterprise();
@@ -62,7 +53,10 @@ export function FinanceWorkspace({account:a}:{account:CommitteeAccount}){
         else entry.expense += f.amountIDR;
         map.set(month, entry);
       });
-    return [...map.values()];
+    return Array.from(map.values(), ({month,income,expense}) => ({
+      name:month,
+      values:[{label:"Income",amount:income},{label:"Expenses",amount:expense}],
+    }));
   }, [state.finances]);
 
 
@@ -73,19 +67,7 @@ export function FinanceWorkspace({account:a}:{account:CommitteeAccount}){
    {ledger&&<>
    <section className="ws-stock club-panel">{Object.entries(totals).map(([k,v])=><div key={k}><div><small>{k==="pending"?"Open requests":k==="balance"?"Balance":k==="income"?"Income":"Expenses"}</small><b>{k==="pending"?v:formatIDR(v)}</b></div></div>)}</section>
    {!!monthlyData.length&&<Panel title="Monthly cash flow">
-          <div className="h-60">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                <XAxis dataKey="month" stroke="#B6C2D1" fontSize={11} />
-                <YAxis stroke="#B6C2D1" fontSize={11} />
-                <Tooltip />
-                <Bar dataKey="income" name="Income (IDR)" fill="#037F0C" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="expense" name="Expense (IDR)" fill="#FF9900" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
+     <ComparisonBars rows={monthlyData} format={formatIDR}/>
    </Panel>}</>}
    <Panel title={ledger?"Finance requests":"My requests"}>
     {state.finances.map(f=><button className="ws-row" key={f.id} onClick={()=>{save.clear();show(f.id)}}>

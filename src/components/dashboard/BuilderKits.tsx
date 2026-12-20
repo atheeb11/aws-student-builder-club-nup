@@ -8,7 +8,7 @@ import {formatJakartaDate,useEnterprise} from "@/context/EnterpriseContext";
 import type {CommitteeAccount,EnterpriseState} from "@/types/enterprise";
 import {isPresident,permits} from "@/lib/permissions";
 import {Initials} from "./PortalUI";
-import {data,Field,Find,human,Panel,Popup,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
+import {data,Field,Find,human,Panel,Popup,SaveButton,StateLabel,StatusFilters,useSave} from "./WorkspaceUI";
 
 type Row=NonNullable<EnterpriseState["kitRoster"]>[number];
 const actions={invite:"Invite member",collect:"Confirm pickup",undo:"Correct status",stock:"Adjust stock",form:"Registration form",details:"Distribution record"};
@@ -16,6 +16,7 @@ type Choice=keyof typeof actions;
 export function BuilderKitModule({account:a}:{account:CommitteeAccount}){
  const {state}=useEnterprise();
  const save=useSave();
+ const [limit,setLimit]=useState(15);
  const [query,setQuery]=useState("");
  const [filter,setFilter]=useState("all");
  const [dialog,show]=useState<{action:Choice;row?:Row}|null>(null);
@@ -40,12 +41,15 @@ export function BuilderKitModule({account:a}:{account:CommitteeAccount}){
   </div>
   <p className="text-sm">New approvals automatically receive a kit invitation by university email. Use Invite for members approved earlier.</p>
   {!stock&&<p className="club-note">Pickup is paused until stock is available. Invitations and registration remain open.</p>}
-  <div className="club-filters" aria-label="Kit status">{["all","eligible","invited","registered","collected"].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{human(f)}<span>{f==="all"?roster.length:roster.filter(m=>m.builderKitStatus===f).length}</span></button>)}</div>
-  <div className="club-directory-tools"><Find value={query} onChange={setQuery} label="Search name or registration number"/>{save.refresh}</div>
+  <StatusFilters label="Kit status" value={filter} onChange={value=>{setFilter(value);setLimit(15)}}
+   options={["all","eligible","invited","registered","collected"].map(value=>({
+    value,label:human(value),count:value==="all"?roster.length:roster.filter(m=>m.builderKitStatus===value).length,
+   }))}/>
+  <div className="club-directory-tools"><Find value={query} onChange={value=>{setQuery(value);setLimit(15)}} label="Search name or number"/>{save.refresh}</div>
   {!dialog&&save.feedback}
-  <Panel title="Kit distribution" end={<small>{visible.length} of {roster.length} members</small>}>
+  <Panel title="Kit distribution" end={<small>{Math.min(visible.length,limit)} of {visible.length} members</small>}>
    <div className="ws-kitrow ws-heading"><span>Member</span><span>Registration</span><span>Status</span><span>Next step</span></div>
-   {visible.map(m=>{
+   {visible.slice(0,limit).map(m=>{
     const status=m.builderKitStatus;
     const invite=status==="eligible"&&permits(a,"builder_kit","create");
     const own=m.own;
@@ -60,6 +64,7 @@ export function BuilderKitModule({account:a}:{account:CommitteeAccount}){
      </div>
     </div>;
    })}
+   {visible.length>limit&&<button type="button" className="club-link ws-more" onClick={()=>setLimit(n=>n+15)}>Show more members</button>}
    {!visible.length&&<p className="club-empty">{roster.length?"No matching members.":"Only active members with approved student IDs appear here."}</p>}
   </Panel>
   {mode&&<Popup title={actions[mode]} close={close} busy={save.saving}>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {ClubWordmark} from "../ClubWordmark";
 
 import { Moon, Sun } from "lucide-react";
 import { useEnterprise } from "@/context/EnterpriseContext";
@@ -9,17 +10,15 @@ import "./portal.css";
 
 export function ClubBrand(){
   return <Link prefetch={false} className="club-brand" href="/" aria-label="AWS Student Builder Club, Nusa Putra University">
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <span className="club-mark"><img src="/images/aws-sbc-logo.png" alt="" width="52" height="55" /></span>
-    <span>AWS Student Builder Club<small>Nusa Putra University</small></span>
+    <ClubWordmark/>
   </Link>;
 }
 
-export function ThemeButton({id=false}:{id?:boolean}){
+export function ThemeButton({id=false,withText=false}:{id?:boolean;withText?:boolean}){
   const {darkMode,toggleDarkMode}=useEnterprise();
   const label=id?(darkMode?"Mode terang":"Mode gelap"):(darkMode?"Light mode":"Dark mode");
-  return <button className="club-icon" onClick={toggleDarkMode} aria-label={label} title={label}>
-    {darkMode?<Sun size={18}/>:<Moon size={18}/>}
+  return <button className={withText?"club-theme-option":"club-icon club-theme"} onClick={toggleDarkMode} aria-label={label} title={label}>
+    {darkMode?<Sun size={18}/>:<Moon size={18}/>}{withText&&label}
   </button>;
 }
 

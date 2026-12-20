@@ -5,7 +5,7 @@ import {ChevronRight,Plus} from "lucide-react";
 import {formatJakartaDate,useEnterprise} from "@/context/EnterpriseContext";
 import type {CommitteeAccount} from "@/types/enterprise";
 import {permits} from "@/lib/permissions";
-import {data,Field,Find,human,Panel,Popup,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
+import {data,Field,Find,human,Panel,Popup,SaveButton,StateLabel,StatusFilters,useSave} from "./WorkspaceUI";
 
 export function TaskWorkspace({account:a,initial="",onReview}:{account:CommitteeAccount;initial?:string;onReview?:(id:string)=>void}){
  const {state}=useEnterprise();
@@ -24,7 +24,8 @@ export function TaskWorkspace({account:a,initial="",onReview}:{account:Committee
  const review=state.approvals.find(q=>q.taskId===task?.id);
  const close=()=>{show("");setMode("");save.clear();};
  return <div className="club-directory">
-  <div className="club-filters">{["open","mine","under_review","revision_required","completed","all"].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>select(f)}>{human(f)}</button>)}</div>
+  <StatusFilters label="Task status" value={filter} onChange={select}
+   options={["open","mine","under_review","revision_required","completed","all"].map(value=>({value,label:human(value)}))}/>
   <div className="club-directory-tools"><Find value={query} onChange={search} label="Search tasks or team"/><div className="club-actions">{save.refresh}
    {permits(a,"tasks","create")&&<button className="club-btn primary" onClick={()=>{save.clear();show("create")}}><Plus size={15}/>New task</button>}</div></div>
   {!current&&save.feedback}

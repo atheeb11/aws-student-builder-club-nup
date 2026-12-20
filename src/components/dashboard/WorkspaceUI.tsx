@@ -52,3 +52,38 @@ export function data(form:HTMLFormElement){
 export function SaveButton({busy,text="Save changes"}:{busy:boolean;text?:string}){
  return <button type="submit" className="club-btn primary" disabled={busy}>{busy?"Saving…":text}</button>;
 }
+
+type FilterOption = { value: string; label: string; count?: number };
+
+export function StatusFilters({ label, value, options, onChange }: {
+ label: string; value: string; options: FilterOption[]; onChange: (value: string) => void;
+}) {
+ return <>
+  <label className="club-select-filter">
+   <span>{label}</span>
+   <select value={value} onChange={e=>onChange(e.target.value)}>
+    {options.map(o=><option key={o.value} value={o.value}>{o.label}{o.count!==undefined&&" ("+o.count+")"}</option>)}
+   </select>
+  </label>
+  <div className="club-filters" role="group" aria-label={label}>
+   {options.map(o=><button key={o.value} type="button" aria-pressed={value===o.value}
+    onClick={()=>onChange(o.value)}>{o.label}{o.count!==undefined&&<span>{o.count}</span>}</button>)}
+  </div>
+ </>;
+}
+
+// Rows keep exact values and category labels visible without hover or animation.
+export function ComparisonBars({rows,format=String}:{
+ rows: {name:string;values:{label:string;amount:number}[]}[];format?:(amount:number)=>string;
+}){
+ const max=rows.reduce((top,row)=>Math.max(top,...row.values.map(v=>v.amount)),1);
+ return <ul className="ws-comparisons">
+  {rows.map(({name,values})=><li key={name}>
+   <strong>{name}</strong>
+   {values.map(v=><div key={v.label}>
+    <div><span>{v.label}</span><b>{format(v.amount)}</b></div>
+    <div aria-hidden="true"><i style={{width:100*v.amount/max+"%"}}/></div>
+   </div>)}
+  </li>)}
+ </ul>;
+}

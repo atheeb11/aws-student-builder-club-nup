@@ -4,6 +4,8 @@ import React, { useMemo, useState, useRef, useLayoutEffect } from "react";
 import {
   AlertTriangle,
   ArrowUpDown,
+  ArrowDown,
+  ArrowUp,
   CheckCircle2,
   Download,
   FileCheck2,
@@ -18,7 +20,7 @@ import {
 } from "lucide-react";
 import { useEnterprise } from "@/context/EnterpriseContext";
 import {universityEmail} from "@/lib/signIn";
-import {Popup} from "./WorkspaceUI";
+import {Popup,StatusFilters} from "./WorkspaceUI";
 import {Initials,Status} from "./PortalUI";
 import { reviewLabels } from "@/lib/memberStatus";
 import { ClubMemberRecord, CommitteeAccount, MemberVerificationStatus } from "@/types/enterprise";
@@ -29,7 +31,8 @@ function manualRegistrationNumber(total: number) {
   return ["AWS","UNP",year,String(total+1).padStart(4,"0"),suffix].join("-");
 }
 
-type SortKey = "registrationNumber" | "fullName" | "nim" | "studyProgram";
+const columns = [["fullName","Student"],["registrationNumber","Registration"],["nim","NIM"],["studyProgram","Program"]] as const;
+type SortKey = (typeof columns)[number][0];
 
 export function MemberManagement({
   ktmFocusOnly = false, initialFilter, initialMember,
@@ -47,6 +50,11 @@ export function MemberManagement({
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(0);
   const pageSize = 10;
+  const list = useRef<HTMLDivElement>(null);
+  const changePage = (next:number) => {
+    setPage(next);
+    list.current?.scrollIntoView({block:"start",behavior:"instant"});
+  };
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
@@ -95,6 +103,14 @@ export function MemberManagement({
     ["suspended","Suspended"],
     ["all","All"],
   ] as const;
+  const counts=useMemo(()=>{
+    const byStatus: Record<string, number> = {all:state.members.length};
+    for (const member of state.members) {
+      const key=member.membershipStatus;
+      byStatus[key]=(byStatus[key]||0)+1;
+    }
+    return byStatus;
+  },[state.members]);
   const filteredData = useMemo(() => {
     const q = globalFilter.trim().toLowerCase();
     return state.members
@@ -300,16 +316,10 @@ export function MemberManagement({
 
   return (
     <div className="club-directory">
-      <div className="club-filters" role="group" aria-label="Filter registrations">
-        {filterOptions.map(([key,label])=>{
-          const count=key==="all"?state.members.length:state.members.filter(m=>m.membershipStatus===key).length;
-          if(key==="suspended" && count===0)return null;
-          return <button key={key} type="button" aria-pressed={statusFilter===key}
-              onClick={()=>{setStatusFilter(key);setPage(0);setSelectedIds(new Set());setReceipt("");}}>
-            {label}<span className="font-bold tabular-nums opacity-80">{count}</span>
-          </button>;
-        })}
-      </div>
+      <StatusFilters label="Registration status" value={statusFilter}
+        options={filterOptions.filter(([key])=>key!=="suspended"||counts[key]||statusFilter===key)
+          .map(([value,label])=>({value,label,count:counts[value]||0}))}
+        onChange={value=>{setStatusFilter(value);setPage(0);setSelectedIds(new Set());setReceipt("")}}/>
       <div className="club-directory-tools">
         <label><Search size={16}/><input type="search" aria-label="Search registrations" placeholder="Search name, NIM, email or ID" value={globalFilter}
           onChange={e=>{setGlobalFilter(e.target.value);setSelectedIds(new Set());setPage(0);}}/></label>
@@ -333,7 +343,7 @@ export function MemberManagement({
       </div>}
 
       {/* Table */}
-      <div className="club-panel club-directory-panel">
+      <div className="club-panel club-directory-panel" ref={list}>
         {filteredData.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <FileCheck2 className="w-8 h-8 mx-auto text-[#FF9900]" />
@@ -344,10 +354,21 @@ export function MemberManagement({
           </div>
         ) : (
           <div className="club-gridtable">
+            <div className="club-sort">
+              <label>
+                <input type="checkbox" aria-label="Select this page" checked={pagedData.every(m=>selectedIds.has(m.id))} onChange={toggleSelectAll}/>
+              </label>
+              <select aria-label="Sort registrations by" value={sortKey} onChange={e=>toggleSort(e.target.value as SortKey)}>
+                {columns.map(([key,label])=><option key={key} value={key}>{label}</option>)}
+              </select>
+              <button className="club-icon" onClick={()=>toggleSort(sortKey)} aria-label={sortAsc?"Sort descending":"Sort ascending"}>
+                {sortAsc?<ArrowUp size={17}/>:<ArrowDown size={17}/>}
+              </button>
+            </div>
             <table>
               <thead><tr>
                 <th><input type="checkbox" aria-label="Select this page" checked={pagedData.length>0&&pagedData.every(m=>selectedIds.has(m.id))} onChange={toggleSelectAll}/></th>
-                {([["fullName","Student"],["registrationNumber","Registration"],["nim","NIM"],["studyProgram","Program"]] as const).map(([key,title])=>
+                {(columns).map(([key,title])=>
                   <th key={key} aria-sort={sortKey===key?(sortAsc?"ascending":"descending"):"none"}>
                     <button onClick={()=>toggleSort(key)}>{title}<ArrowUpDown size={12}/></button>
                   </th>
@@ -356,8 +377,8 @@ export function MemberManagement({
               </tr></thead>
               <tbody>{pagedData.map(m=>(
                 <tr key={m.id} data-selected={selectedIds.has(m.id)}>
-                  <td><input type="checkbox" aria-label={"Select "+m.fullName} checked={selectedIds.has(m.id)}
-                    onChange={()=>setSelectedIds(ids=>{const next=new Set(ids);if(next.has(m.id))next.delete(m.id);else next.add(m.id);return next;})}/></td>
+                  <td><label><input type="checkbox" aria-label={"Select "+m.fullName} checked={selectedIds.has(m.id)}
+                    onChange={()=>setSelectedIds(ids=>{const next=new Set(ids);if(next.has(m.id))next.delete(m.id);else next.add(m.id);return next;})}/></label></td>
                   <td><button className="club-person" aria-label={"View KTM for "+m.fullName} onClick={()=>startReview(m)}>
                     <Initials name={m.fullName}/><span><strong>{m.fullName}{duplicateNims.has(m.nim)&&<AlertTriangle size={13} aria-label="Duplicate NIM" className="inline ml-1 text-amber-600"/>}</strong><small>{m.email}</small></span>
                   </button></td>
@@ -381,7 +402,7 @@ export function MemberManagement({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setPage(Math.max(0, visiblePage - 1))}
+                onClick={() => changePage(Math.max(0, visiblePage - 1))}
                 disabled={visiblePage === 0}
                 className="px-3 py-1 rounded border border-white/15 disabled:opacity-40 cursor-pointer"
               >
@@ -389,7 +410,7 @@ export function MemberManagement({
               </button>
               <button
                 type="button"
-                onClick={() => setPage(Math.min(pageCount - 1, visiblePage + 1))}
+                onClick={() => changePage(Math.min(pageCount - 1, visiblePage + 1))}
                 disabled={visiblePage >= pageCount - 1}
                 className="px-3 py-1 rounded border border-white/15 disabled:opacity-40 cursor-pointer"
               >
@@ -434,19 +455,21 @@ export function MemberManagement({
           ref={reviewDialog}
           aria-labelledby="ktm-heading"
           onCancel={e => {e.preventDefault(); closeReview();}}
-          className={`fixed inset-0 m-auto max-h-[94dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto overscroll-contain rounded-2xl border p-0 shadow-2xl backdrop:bg-black/75 ${cardClass}`}
+          className={`club-review fixed inset-0 m-auto max-h-[94dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto overscroll-contain rounded-2xl border p-0 shadow-2xl backdrop:bg-black/75 ${cardClass}`}
         >
-          <div className="flex items-start justify-between gap-3 p-5 pb-3">
+          <div className="club-review-heading">
+            <h3 id="ktm-heading" className="font-bold text-lg">Review registration</h3>
+            <button type="button" aria-label="Close review" onClick={closeReview} disabled={saving} className="club-icon"><X size={19}/></button>
+          </div>
+          <div className="px-5 pb-3">
             <div className="min-w-0">
-              <h3 id="ktm-heading" className="font-bold text-lg">Review registration</h3>
               <p className="mt-1 break-words text-sm font-semibold">{ktmMember.fullName}</p>
               <p className="mt-1 text-xs opacity-80 break-all">{ktmMember.email}</p>
               <p className="mt-1 text-xs opacity-80">NIM {ktmMember.nim} · {ktmMember.registrationNumber}</p>
               <p className="mt-2 text-xs font-semibold">{ktmMember.studyProgram} · {ktmMember.faculty}</p>
               <p className="mt-2 text-xs">KTM · {reviewLabels[ktmMember.ktmVerification]} &nbsp; / &nbsp; Builder Kit · {ktmMember.builderKitStatus.replaceAll("_"," ")}</p>
             </div>
-            <button type="button" aria-label="Close review" onClick={closeReview} disabled={saving}
-              className="cursor-pointer rounded p-2 hover:bg-slate-500/20"><X className="w-5 h-5" /></button>
+
           </div>
           <div className="space-y-4 p-5 pt-1">
             <div className={`rounded-xl border p-3 text-sm ${innerClass}`}>
@@ -457,11 +480,11 @@ export function MemberManagement({
                 </a>
               ) : ktmMember.ktmUrl ? (
                 <>
-                  <div className="flex gap-3 mb-2 items-center">
+                  <div className="flex flex-wrap gap-2 mb-2 items-center">
                     <a className="font-semibold underline mr-auto" target="_blank" rel="noopener noreferrer" href={ktmMember.ktmUrl}>View original KTM ↗</a>
-                    <button type="button" aria-label="Zoom in" onClick={()=>setKtmZoom(z=>Math.min(2.5,z+.25))}><ZoomIn size={18}/></button>
-                    <button type="button" aria-label="Zoom out" onClick={()=>setKtmZoom(z=>Math.max(.5,z-.25))}><ZoomOut size={18}/></button>
-                    <button type="button" aria-label="Rotate" onClick={()=>setKtmRotate(r=>(r+90)%360)}><RotateCw size={18}/></button>
+                    <button type="button" className="club-icon" aria-label="Zoom in" onClick={()=>setKtmZoom(z=>Math.min(2.5,z+.25))}><ZoomIn size={18}/></button>
+                    <button type="button" className="club-icon" aria-label="Zoom out" onClick={()=>setKtmZoom(z=>Math.max(.5,z-.25))}><ZoomOut size={18}/></button>
+                    <button type="button" className="club-icon" aria-label="Rotate" onClick={()=>setKtmRotate(r=>(r+90)%360)}><RotateCw size={18}/></button>
                   </div>
                   <div className="h-[min(28dvh,16rem)] overflow-auto grid place-items-center">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -478,7 +501,7 @@ export function MemberManagement({
             {!reviewAllowed && <p className="text-sm">{ktmMember.membershipStatus==="suspended" ? "This membership is suspended." :
               ktmMember.ktmVerification==="approved" ? "Approved" + (ktmMember.verifiedBy ? " by "+ktmMember.verifiedBy : "") : "You have read-only access."}</p>}
           </div>
-          {reviewAllowed && <div className={`sticky bottom-0 border-t px-4 py-3 space-y-2 ${cardClass}`}>
+          {reviewAllowed && <div className={`club-decision border-t px-4 py-3 space-y-2 ${cardClass}`}>
             <p className="text-xs">Members receive a status update by email. {canApprove && "Approval also opens Builder Kit registration and emails the link. "}Verification notes stay private.</p>
             {reviewError && <p role="alert" className="text-sm text-red-700 bg-red-50 p-2 rounded-md">{reviewError}
               <button className="ml-2 underline cursor-pointer" onClick={()=>location.reload()} type="button">Reload</button></p>}
