@@ -1,543 +1,81 @@
 "use client";
-
-import React, { useState } from "react";
+import {useState, FormEvent} from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-} from "firebase/auth";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Lock,
-  Mail,
-  ShieldCheck,
-} from "lucide-react";
-import { auth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
-import { hashSecret, useEnterprise } from "@/context/EnterpriseContext";
+import {ArrowLeft,ArrowRight,ShieldCheck,LogOut} from "lucide-react";
+import {useEnterprise} from "@/context/EnterpriseContext";
+import {useLanguage} from "@/context/LanguageContext";
+import {codeDigits,localizedError,universityEmail} from "@/lib/signIn";
+import {dashboardURL} from "@/lib/portalRoutes";
+import {CLUB_EMAIL,REGISTRATION_URL} from "@/lib/constants";
 
-export default function SharedLoginPage() {
-  const router = useRouter();
-  const { state, setActiveAccountById, updateState, logAudit } = useEnterprise();
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
-  const [error, setError] = useState("");
-  const [info, setInfo] = useState("");
-  const [mfaRequired, setMfaRequired] = useState(false);
-  const [mfaCode, setMfaCode] = useState("");
-  const [pendingAccountId, setPendingAccountId] = useState<string | null>(null);
-
-  const presidentAccount = state.committee.find(
-    (c) => c.accessLevel === "super_admin"
-  );
-  const needsPresidentSetup =
-    !isFirebaseConfigured &&
-    presidentAccount &&
-    (!presidentAccount.email || !presidentAccount.passwordHash);
-
-  const routeByAccount = (accountId: string) => {
-    const account = state.committee.find((c) => c.id === accountId);
-    if (!account) {
-      setError("No authorized committee account found.");
-      return;
-    }
-    if (account.status === "suspended" || account.status === "archived") {
-      setError("This account is suspended or archived. Contact the President.");
-      return;
-    }
-    if (account.status === "pending_activation") {
-      setError(
-        "This account has not been activated yet. Contact the President."
-      );
-      return;
-    }
-
-    setActiveAccountById(account.id);
-    updateState((prev) => ({
-      ...prev,
-      committee: prev.committee.map((c) =>
-        c.id === account.id
-          ? { ...c, lastLoginAt: new Date().toISOString() }
-          : c
-      ),
-    }));
-    logAudit("LOGIN", account.id, `${account.fullName} signed in`);
-
-    if (account.accessLevel === "super_admin") {
-      router.push("/admin");
-    } else {
-      router.push("/committee");
-    }
-  };
-
-  const handlePresidentSetup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail.endsWith("@nusaputra.ac.id")) {
-      setError("President email must end with @nusaputra.ac.id.");
-      return;
-    }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-    if (!presidentAccount) return;
-
-    const digest = await hashSecret(password);
-    updateState((prev) => ({
-      ...prev,
-      committee: prev.committee.map((c) =>
-        c.id === presidentAccount.id
-          ? {
-              ...c,
-              email: normalizedEmail,
-              passwordHash: digest,
-              status: "active",
-            }
-          : c
-      ),
-    }));
-    setActiveAccountById(presidentAccount.id);
-    logAudit(
-      "PRESIDENT_ACCOUNT_INITIALIZED",
-      presidentAccount.id,
-      normalizedEmail
-    );
-    router.push("/admin");
-  };
-
-  const handleEmailSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setInfo("");
-
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail.endsWith("@nusaputra.ac.id")) {
-      setError("Please use your official @nusaputra.ac.id university email.");
-      return;
-    }
-    if (!password) {
-      setError("Password is required.");
-      return;
-    }
-
-    if (isFirebaseConfigured && auth) {
-      try {
-        const cred = await signInWithEmailAndPassword(
-          auth,
-          normalizedEmail,
-          password
-        );
-        const matched = state.committee.find(
-          (c) => c.email?.toLowerCase() === cred.user.email?.toLowerCase()
-        );
-        if (!matched) {
-          setError(
-            "Public club members do not have dashboard access. Only activated committee officers may sign in."
-          );
-          return;
-        }
-        if (matched.status !== "active") {
-          setError("Your committee account is not active. Contact the President.");
-          return;
-        }
-        if (matched.mfaEnabled) {
-          setPendingAccountId(matched.id);
-          setMfaRequired(true);
-          return;
-        }
-        routeByAccount(matched.id);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Authentication failed");
-      }
-      return;
-    }
-
-    // Secure hashed credential verification when Firebase env is not configured
-    const matched = state.committee.find(
-      (c) => c.email?.toLowerCase() === normalizedEmail
-    );
-    if (!matched || !matched.passwordHash) {
-      setError("Invalid email or account not activated by the President.");
-      return;
-    }
-    const digest = await hashSecret(password);
-    if (digest !== matched.passwordHash) {
-      setError("Invalid university email or password.");
-      return;
-    }
-    if (matched.status !== "active") {
-      setError("Your committee account is suspended or pending activation.");
-      return;
-    }
-    if (matched.mfaEnabled) {
-      setPendingAccountId(matched.id);
-      setMfaRequired(true);
-      return;
-    }
-    routeByAccount(matched.id);
-  };
-
-  const handleGoogleSignIn = async () => {
-    setError("");
-    if (!isFirebaseConfigured || !auth || !googleProvider) {
-      setError(
-        "Google Sign-In requires Firebase configuration in .env.local."
-      );
-      return;
-    }
-    try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      const matched = state.committee.find(
-        (c) => c.email?.toLowerCase() === cred.user.email?.toLowerCase()
-      );
-      if (!matched || matched.status !== "active") {
-        setError(
-          "This Google account is not linked to an active committee profile."
-        );
-        return;
-      }
-      if (matched.mfaEnabled) {
-        setPendingAccountId(matched.id);
-        setMfaRequired(true);
-        return;
-      }
-      routeByAccount(matched.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Google Sign-In failed");
-    }
-  };
-
-  const handleForgotPassword = async () => {
-    setError("");
-    setInfo("");
-    if (!email.trim()) {
-      setError("Enter your university email first to receive a reset link.");
-      return;
-    }
-    if (!isFirebaseConfigured || !auth) {
-      setInfo(
-        "Contact the Club President (Mubarak Atheeb) to reset your committee account password."
-      );
-      return;
-    }
-    try {
-      await sendPasswordResetEmail(auth, email.trim());
-      setInfo("Password reset instructions sent to your university email.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Reset failed");
-    }
-  };
-
-  const handleMfaVerify = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(mfaCode.trim()) || !pendingAccountId) {
-      setError("Enter a valid 6-digit numeric verification code.");
-      return;
-    }
-    routeByAccount(pendingAccountId);
-  };
-
-  return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#030B17] text-white">
-      {/* Left Cinematic Brand Panel */}
-      <div className="lg:col-span-6 relative overflow-hidden bg-gradient-to-br from-[#071426] via-[#030B17] to-[#071426] p-8 sm:p-12 lg:p-16 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10">
-        <div className="absolute inset-0 bg-aws-grid opacity-55 pointer-events-none" />
-        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#0972D3]/20 blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-[#FF9900]/15 blur-[130px] pointer-events-none" />
-
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="relative w-12 h-12 shrink-0">
-              <Image
-                src="/images/aws-sbc-logo.png"
-                alt="AWS Student Builder Club Logo"
-                fill
-                sizes="48px"
-                className="object-contain"
-              />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold tracking-tight text-white">
-                AWS Student Builder Club
-              </div>
-              <div className="text-xs text-[#FF9900] font-semibold">
-                Nusa Putra University
-              </div>
-            </div>
-          </div>
-
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B6C2D1] hover:text-white"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Public Site</span>
-          </Link>
-        </div>
-
-        <div className="relative z-10 my-12 space-y-8">
-          <svg
-            viewBox="0 0 420 180"
-            className="w-full max-w-md"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M120 125c-24 0-44-18-44-41 0-21 16-38 37-41 8-28 35-48 67-48 37 0 68 25 76 59 22 4 39 22 39 44 0 25-21 45-46 45H120Z"
-              fill="#0972D3"
-              fillOpacity="0.16"
-              stroke="#00CFFF"
-              strokeWidth="1.6"
-            />
-            <path
-              d="M128 140c36 22 92 22 128 0"
-              stroke="#FF9900"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-            />
-            <circle cx="52" cy="60" r="4" fill="#FF9900" />
-            <circle cx="355" cy="48" r="4" fill="#00CFFF" />
-            <circle cx="340" cy="135" r="4" fill="#FF9900" />
-            <path
-              d="M52 60L116 82M295 85L355 48M275 118L340 135"
-              stroke="#0972D3"
-              strokeOpacity="0.65"
-              strokeDasharray="4 4"
-            />
-          </svg>
-
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.1]">
-            <span className="block text-white">Build Together.</span>
-            <span className="block text-[#00CFFF] mt-1">Lead Together.</span>
-            <span className="block text-[#FF9900] mt-1">Grow Together.</span>
-          </h1>
-          <p className="text-sm sm:text-base text-[#B6C2D1] max-w-md leading-relaxed">
-            Unified enterprise workspace for the Executive Committee and
-            Operational Teams of AWS Student Builder Club, Nusa Putra University.
-          </p>
-        </div>
-
-        <div className="relative z-10 text-xs text-[#B6C2D1] flex flex-wrap items-center justify-between gap-2">
-          <span>Sukabumi, West Java, Indonesia</span>
-          <span>Role-Based Access Control (RBAC)</span>
-        </div>
-      </div>
-
-      {/* Right Authentication Form Panel */}
-      <div className="lg:col-span-6 p-6 sm:p-12 lg:p-16 flex items-center justify-center">
-        <div className="w-full max-w-md space-y-6">
-          <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FF9900]/15 text-[#FF9900] text-xs font-bold uppercase tracking-wider">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Committee & Admin Portal
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold mt-3">
-              {needsPresidentSetup
-                ? "Initialize Super Admin"
-                : "Welcome Back"}
-            </h2>
-            <p className="text-sm text-[#B6C2D1] mt-1">
-              {needsPresidentSetup
-                ? "First-time setup: President Mubarak Atheeb must set an official @nusaputra.ac.id email and password."
-                : "Sign in with your activated @nusaputra.ac.id committee account."}
-            </p>
-          </div>
-
-          {error && (
-            <div className="p-3.5 rounded-xl bg-[#D13212]/15 border border-[#D13212]/40 text-xs text-red-200">
-              {error}
-            </div>
-          )}
-          {info && (
-            <div className="p-3.5 rounded-xl bg-[#037F0C]/20 border border-[#037F0C]/45 text-xs text-emerald-200">
-              {info}
-            </div>
-          )}
-
-          {needsPresidentSetup ? (
-            <form onSubmit={handlePresidentSetup} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#B6C2D1] mb-1.5">
-                  President University Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="mubarak.atheeb@nusaputra.ac.id"
-                  className="w-full px-4 py-3 rounded-xl bg-[#071426] border border-white/15 text-sm focus:outline-none focus:border-[#00CFFF]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-[#B6C2D1] mb-1.5">
-                  Create Password (min. 8 characters)
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full px-4 py-3 rounded-xl bg-[#071426] border border-white/15 text-sm focus:outline-none focus:border-[#00CFFF]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-[#B6C2D1] mb-1.5">
-                  Confirm Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full px-4 py-3 rounded-xl bg-[#071426] border border-white/15 text-sm focus:outline-none focus:border-[#00CFFF]"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-3.5 rounded-xl bg-[#FF9900] hover:bg-[#EC8B00] text-[#030B17] font-extrabold text-sm cursor-pointer"
-              >
-                Activate President Account
-              </button>
-            </form>
-          ) : mfaRequired ? (
-            <form onSubmit={handleMfaVerify} className="space-y-4">
-              <div className="p-4 rounded-xl bg-[#071426] border border-white/15 space-y-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-[#FF9900]">
-                  <KeyRound className="w-4 h-4" />
-                  <span>Two-Factor Authentication</span>
-                </div>
-                <p className="text-xs text-[#B6C2D1]">
-                  Enter your 6-digit authenticator verification code to continue.
-                </p>
-              </div>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                value={mfaCode}
-                onChange={(e) => setMfaCode(e.target.value)}
-                placeholder="000000"
-                className="w-full px-4 py-3 rounded-xl bg-[#071426] border border-white/15 text-center tracking-[0.4em] text-lg font-mono"
-              />
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-[#FF9900] text-[#030B17] font-bold text-sm cursor-pointer"
-              >
-                Verify & Continue
-              </button>
-            </form>
-          ) : (
-            <>
-              <form onSubmit={handleEmailSignIn} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-[#B6C2D1] mb-1.5">
-                    University Email
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-[#B6C2D1] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@nusaputra.ac.id"
-                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#071426] border border-white/15 text-sm focus:outline-none focus:border-[#00CFFF]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#B6C2D1] mb-1.5">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-[#B6C2D1] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full pl-10 pr-11 py-3 rounded-xl bg-[#071426] border border-white/15 text-sm focus:outline-none focus:border-[#00CFFF]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((s) => !s)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#B6C2D1] hover:text-white cursor-pointer"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-xs">
-                  <label className="flex items-center gap-2 text-[#B6C2D1] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                    />
-                    <span>Remember me</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleForgotPassword}
-                    className="text-[#00CFFF] hover:underline font-semibold cursor-pointer"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3.5 rounded-xl bg-[#FF9900] hover:bg-[#EC8B00] text-[#030B17] font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
-                >
-                  <span>Sign In</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
-
-              <div className="relative flex items-center py-1">
-                <div className="flex-grow border-t border-white/10" />
-                <span className="px-3 text-xs text-[#B6C2D1]">or</span>
-                <div className="flex-grow border-t border-white/10" />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                className="w-full py-3 rounded-xl bg-[#071426] hover:bg-[#232F3E] border border-white/15 text-sm font-semibold text-white cursor-pointer transition-colors"
-              >
-                Continue with Google
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+const primary="flex w-full justify-center items-center gap-2 rounded-xl bg-[#ff9900] px-4 py-3 font-bold text-[#071426] transition hover:bg-[#ffb446] cursor-pointer disabled:opacity-60";
+const field="w-full rounded-xl border border-white/25 bg-[#031020] px-4 py-3 text-base text-white outline-none focus:border-[#00cfff]";
+export default function Login() {
+ const {session,loading,logout,problem}=useEnterprise();
+ const {language,setLanguage}=useLanguage();
+ const en=language==="en";
+ const t=(a:string,b:string)=>en?a:b;
+ const [email,setEmail]=useState("");
+ const [code,setCode]=useState("");
+ const [sent,setSent]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const direct=session?.direct;
+ async function submit(event:FormEvent){
+   event.preventDefault();
+   if(busy)return;
+   if(!sent&&!universityEmail(email.trim())){
+     setError(t("Please use your @nusaputra.ac.id university email.","Gunakan email universitas @nusaputra.ac.id."));return;
+   }
+   setError("");setBusy(true);
+   try {
+     const res=await fetch(sent?"/api/auth/verify":"/api/auth/send",{method:"POST",signal:AbortSignal.timeout(28000),headers:{"Content-Type":"application/json"},body:JSON.stringify(sent?{code}:{email:email.trim()})});
+     const data=await res.json();
+     if(!res.ok&&typeof data.error==="string"){setError(data.error);return}
+     if(!res.ok || (sent ? typeof data.destination!=="string" : data.sent!==true))throw Error();
+     if(sent){window.location.replace(data.destination);return}
+     setSent(true);
+   }catch{setError(t("Couldn’t confirm sign-in. Check your connection and try again.","Gagal mengonfirmasi proses masuk. Periksa koneksi dan coba lagi."))}
+   finally{setBusy(false)}
+ }
+ return <main lang={language} className="relative isolate flex min-h-screen flex-col bg-[#030b17] text-white">
+  <div className="absolute inset-0 -z-10 bg-aws-grid opacity-70" />
+  <div className="absolute inset-0 -z-10" style={{background:"radial-gradient(ellipse at 50% 30%, #064a804d, transparent 68%)"}}/>
+  <header className="mx-auto flex w-full max-w-6xl justify-between px-6 py-7 text-sm text-slate-300">
+   <Link prefetch={false} href="/" className="flex gap-2 items-center hover:text-white"><ArrowLeft size={16}/>{t("Club home","Beranda klub")}</Link>
+   <button className="cursor-pointer font-semibold" onClick={()=>setLanguage(en?"id":"en")}>{en?"Bahasa Indonesia":"English"}</button>
+  </header>
+  <div className="flex flex-1 items-center justify-center px-4 pb-16">
+   <div className="w-full max-w-[465px] rounded-3xl border border-white/15 bg-[#08182d] p-6 shadow-2xl sm:p-9">
+    <div className="flex items-center gap-3 border-b border-white/10 pb-6">
+     <Image src="/images/aws-sbc-logo.png" width={54} height={54} alt="" className="h-14 w-14 rounded-xl bg-white object-contain"/>
+     <div><div className="font-bold">AWS Student Builder Club</div><div className="text-sm text-slate-300">Nusa Putra University</div></div>
     </div>
-  );
+    <h1 className="mt-7 text-[30px] font-extrabold tracking-tight">{session?.role?t("Welcome back","Selamat datang"):sent?t("Check your inbox","Periksa email Anda"):t("Member sign-in","Masuk sebagai anggota")}</h1>
+    <div className="mt-3 space-y-5">
+    {loading?<p className="text-sm text-slate-300">{t("Checking your session…","Memeriksa sesi…")}</p>:session?.role?
+    <><p className="break-words text-slate-300">{session.email}</p>
+     <a href={dashboardURL(session.role)} className={primary}>{t("Open my dashboard","Buka dasbor saya")}<ArrowRight size={17}/></a>
+     <button onClick={logout} className="flex cursor-pointer items-center gap-2 text-sm"><LogOut size={15}/>{t("Sign out","Keluar")}</button></>:
+    <>
+    {session?.blocked?<p role="alert" className="text-orange-300">{t("This account is suspended. Please contact the club president.","Akun ini ditangguhkan. Hubungi ketua klub.")}</p>:null}
+    {direct && <form onSubmit={submit} className="space-y-4">
+      {sent?<><p className="text-sm leading-6 text-slate-300">{t("Enter the eight-digit code sent to","Masukkan delapan digit kode yang dikirim ke")} <strong className="break-all text-white">{email}</strong>. {t("It expires in 10 minutes.","Kode berlaku selama 10 menit.")}</p>
+      <label className="block text-sm font-semibold">{t("Sign-in code","Kode masuk")}<input autoFocus value={code} readOnly={busy} onChange={e=>setCode(codeDigits(e.target.value))} className={field+" mt-2 tracking-[.32em]"} type="text" name="code" id="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" required/></label></>:<>
+      <label className="block text-sm font-semibold">{t("University email","Email universitas")}<input className={field+" mt-2"} value={email} readOnly={busy} onChange={e=>setEmail(e.target.value)} type="email" name="email" id="email" placeholder="name@nusaputra.ac.id" autoComplete="email" required maxLength={104}/></label>
+      <p className="text-sm leading-5 text-slate-300">{t("We’ll email you a one-time sign-in code.","Kami akan mengirimkan kode masuk sekali pakai.")}</p></>}
+      <button type="submit" className={primary} disabled={busy}>{busy?t("Please wait…","Mohon tunggu…"):sent?t("Verify and sign in","Verifikasi dan masuk"):t("Send sign-in code","Kirim kode masuk")}<ArrowRight size={17}/></button>
+      {sent&&<button type="button" disabled={busy} className="text-sm text-sky-300 cursor-pointer" onClick={()=>{setSent(false);setCode("");setError("")}}>{t("Change email or request another code","Ubah email atau minta kode baru")}</button>}
+     </form>}
+    {(error||problem)&&<p className="text-sm text-orange-200" role="alert">{localizedError(error||problem,!en)}{problem&&<button type="button" onClick={()=>location.reload()} className="ml-2 underline">{t("Retry","Coba lagi")}</button>}</p>}
+    {!direct && !problem && <p role="status" className="text-orange-200 text-sm">{t("University sign-in is temporarily unavailable. Please try again shortly.","Layanan masuk sedang tidak tersedia. Silakan coba lagi nanti.")}</p>}
+    <p className="flex items-start gap-2 text-xs leading-5 text-slate-400"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#00cfff]"/>{t("Members and officers sign in here. Your verified email determines which dashboard opens.","Anggota dan pengurus masuk di sini. Dasbor ditentukan oleh email terverifikasi Anda.")}</p>
+    </>}
+    </div>
+    <p className="mt-6 border-t border-white/10 pt-5 text-sm text-slate-300">{t("New to the club?","Belum bergabung?")} <a className="font-semibold text-[#ffad32]" href={REGISTRATION_URL} target="_blank" rel="noreferrer">{t("Register here","Daftar di sini")}</a></p>
+    <p className="mt-3 text-xs leading-5 text-slate-300">{t("Sign-in help","Bantuan masuk")} · <a className="text-sky-300 hover:underline [overflow-wrap:anywhere]" href={`mailto:${CLUB_EMAIL}`}>{CLUB_EMAIL}</a></p>
+   </div>
+  </div>
+ </main>
 }
