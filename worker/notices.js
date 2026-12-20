@@ -1,6 +1,6 @@
 // Mail is queued in the same D1 transaction as its business event. Nothing in
 // the browser supplies the recipient, subject, link or HTML of an invitation.
-import {check,readClub,university} from './access.js';
+import {check,identify,readClub,university} from './access.js';
 import {kitReady} from '../src/lib/permissions.ts';
 
 const schema=`CREATE TABLE IF NOT EXISTS club_outbox (
@@ -18,17 +18,42 @@ const marker=(state,m,kind)=>{
  if(kind==='kit'&&m.builderKitStatus==='invited')return kit?.invitedAt;
  if(kind==='registered'&&m.builderKitStatus==='registered')return kit?.registeredAt;
 };
-export async function queueWrite(env,state,revision,write,{kind,member},before=[]){
+// Compare validated server accounts, including changes through the workspace API.
+// A new revision invalidates retries even if the same email is later reactivated.
+export function activationNotices(previous,state,revision){
+ const jobs=[];
+ for(const account of state.committee){
+  const prior=previous.find(c=>c.id===account.id);
+  if(account.status!=='active'||(prior?.status==='active'&&prior.email===account.email))continue;
+  check(identify(account.email,state).role==='committee',409,'This university account cannot sign in. Check its suspension status first.');
+  account.activationRevision=revision+1;
+  jobs.push({kind:'committee',member:account.id},{kind:'committee_admin',member:account.id});
+ }
+ return jobs;
+}
+function noticeDetails(env,state,{kind,member}){
+ if(kind==='committee'||kind==='committee_admin'){
+  const officer=state.committee.find(c=>c.id===member);
+  if(!officer?.activationRevision||officer.status!=='active'||identify(officer.email,state).role!=='committee')return;
+  const admin=kind==='committee_admin';
+  return {address:admin?env.PRESIDENT_EMAIL:officer.email,tag:String(officer.activationRevision),number:admin?officer.email:officer.id};
+ }
  const m=state.members.find(m=>m.id===member);
  const tag=marker(state,m,kind);
- check(tag,409,'Refresh and check the registration before sending.');
+ if(tag)return {address:m.email,tag,number:/^[A-Za-z0-9_-]{1,80}$/.test(m.registrationNumber)?m.registrationNumber:''};
+}
+export async function queueWrite(env,state,revision,write,jobs,before=[]){
  const db=env.DB;
  await db.prepare(schema).run();
- const item=db.prepare(`INSERT INTO club_outbox (id,kind,member,address,marker,created,due)
- SELECT ?,?,?,?,?,?,? WHERE COALESCE((SELECT revision FROM club WHERE id=1),0)=?`)
-  .bind(crypto.randomUUID(),kind,m.id,m.email,tag,time(),time(),revision);
+ const items=jobs.map(job=>{
+  const notice=noticeDetails(env,state,job);
+  check(notice&&university(notice.address),409,'Refresh and check the account before sending.');
+  return db.prepare(`INSERT INTO club_outbox (id,kind,member,address,marker,created,due)
+   SELECT ?,?,?,?,?,?,? WHERE COALESCE((SELECT revision FROM club WHERE id=1),0)=?`)
+   .bind(crypto.randomUUID(),job.kind,job.member,notice.address,notice.tag,time(),time(),revision);
+ });
  // A failed optimistic lock must not generate mail. All statements run together.
- const results=await db.batch([...before,item,write]);
+ const results=await db.batch([...before,...items,write]);
  return results.at(-1);
 }
 export async function signedNotice(env,kind='probe',id=crypto.randomUUID(),email='',number=''){
@@ -50,17 +75,17 @@ export async function deliver(env,mailer,limit=1){
     WHERE id=(SELECT id FROM club_outbox WHERE due<=? ORDER BY created,id LIMIT 1) RETURNING *`).bind(now+90,now).first();
   if(!job)break;
   const {state}=await readClub(env);
-  const m=state.members.find(x=>x.id===job.member&&x.email===job.address);
-  if(now-job.created<604800 && marker(state,m,job.kind)===job.marker){
+  const notice=noticeDetails(env,state,job);
+  if(now-job.created<604800 && notice && notice.tag===job.marker && notice.address===job.address){
    try{
-    const number=/^[A-Za-z0-9_-]{1,80}$/.test(m.registrationNumber)?m.registrationNumber:'';
-    const result=await mailer(env,await signedNotice(env,job.kind,job.id,m.email,number));
+    const result=await mailer(env,await signedNotice(env,job.kind,job.id,notice.address,notice.number));
     if(result.sent!==true||result.id!==job.id)throw Error('No receipt');
     sent++;
    }catch{
     await db.prepare('UPDATE club_outbox SET due=? WHERE id=?').bind(time()+Math.min(3600,60*2**Math.min(job.attempts,6)),job.id).run();
     console.warn('Club notice deferred',job.kind,job.attempts);
-    break;
+    if(job.kind!=='committee'&&job.kind!=='committee_admin')break;
+    continue;
    }
   }
   await db.prepare('DELETE FROM club_outbox WHERE id=?').bind(job.id).run();

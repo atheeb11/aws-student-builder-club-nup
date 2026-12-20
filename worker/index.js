@@ -1,5 +1,5 @@
 import {ensureKit,matchMember,verification,validateKit,kitWrite,kitDetails} from './kit.js';
-import {deliver,noticesOn,queueWrite,signedNotice} from './notices.js';
+import {activationNotices,deliver,noticesOn,queueWrite,signedNotice} from './notices.js';
 import {operate,registerKit,inviteOnApproval} from './operations.js';
 import {reviewRegistration} from './review.js';
 import {ingest,uploader} from './registrations.js';
@@ -41,10 +41,13 @@ async function resolveIdentity(req,env){
  return {};
 }
 async function route(req,env,ctx){
- const commit=async (state,revision,kind,member,before=[])=>{
-  if(!kind||!noticesOn(env))return saveClub(env,revision,state,before.length?async write=>(await env.DB.batch([...before,write])).at(-1):undefined);
-  const saved=await saveClub(env,revision,state,write=>queueWrite(env,state,revision,write,{kind,member},before));
-  const send=deliver(env,mailer).catch(()=>console.warn('Club notice will retry at next sync'));
+ const commit=async (state,revision,jobs,before=[])=>{
+  // Keep activation mail queued even during temporary mail configuration outages.
+  if(!jobs.length||(!noticesOn(env)&&!jobs.some(job=>job.kind==='committee'))){
+   return saveClub(env,revision,state,before.length?async write=>(await env.DB.batch([...before,write])).at(-1):undefined);
+  }
+  const saved=await saveClub(env,revision,state,write=>queueWrite(env,state,revision,write,jobs,before));
+  const send=deliver(env,mailer,Math.min(jobs.length,2)).catch(()=>console.warn('Club notice will retry at next sync'));
   if(ctx?.waitUntil)ctx.waitUntil(send);else await send;
   return saved;
  };
@@ -80,7 +83,7 @@ async function route(req,env,ctx){
   const result=await mailer(env,enabled?await signedNotice(env):{op:'ready'});
   const notices=Boolean(enabled&&result.notices);
   const ok=Boolean(result.ready&&result.emailAvailable&&(!enabled||notices));
-  return json({ok,notices,branded:result.branded===true},ok?200:503);
+  return json({ok,notices,branded:result.branded===true,committee:notices&&result.committee===true},ok?200:503);
  }
  if(method==='POST'&&path==='/api/logout'){
   await env.DB.prepare('DELETE FROM sessions WHERE digest=?').bind(await hash(readCookie(req,'session'))).run();
@@ -144,7 +147,7 @@ async function route(req,env,ctx){
    const data=await validateKit(session,state,m,body);
    registerKit(state,person.email,{registrationNumber:m.registrationNumber,formUrl:body.formUrl});
    const insert=await kitWrite(env.DB,state,revision,m,data);
-   const version=await commit(state,revision,'registered',m.id,[insert]);
+   const version=await commit(state,revision,[{kind:'registered',member:m.id}],[insert]);
    return json({member:identify(person.email,state).member,revision:version});
  }
  check(person.accountId);
@@ -153,9 +156,12 @@ async function route(req,env,ctx){
  if(path==='/api/operations'&&method==='POST'){
    const body=await readBody(req);
    check(body?.revision===revision,409,'The workspace changed. Refresh the dashboard and try again.');
+   const previous=state.committee;
    const next=operate(state,actor,body);
    const kind=body.op==='kit.invite'?'kit':body.op==='member.add'?'receipt':null;
-   const version=await commit(next,revision,kind,kind==='receipt'?body.member.id:body.id);
+   const jobs=body.op==='access'?activationNotices(previous,next,revision):
+     kind?[{kind,member:kind==='receipt'?body.member.id:body.id}]:[];
+   const version=await commit(next,revision,jobs);
    return json({state:projection(next,actor),revision:version});
  }
  if(path==='/api/workspace'&&get)return json({state:projection(state,actor),revision});
@@ -163,14 +169,15 @@ async function route(req,env,ctx){
    const body=await readBody(req);
    check(body?.revision===revision,409,'Another update was saved. Reload before editing.');
    const next=update(state,body.changes,actor);
-   return json({revision:await saveClub(env,revision,next)});
+   const jobs=body.changes.committee?activationNotices(state.committee,next,revision):[];
+   return json({revision:await commit(next,revision,jobs)});
  }
  if(path==='/api/registrations/review'&&method==='POST'){
    const body=await readBody(req);
    const next=reviewRegistration(state,actor,body);
    const m=next.members.find(x=>x.id===body.id);
    const invited=noticesOn(env)&&body.decision==='approved'&&inviteOnApproval(next,m);
-   const saved=await commit(next,revision,invited?'kit':'review',m.id);
+   const saved=await commit(next,revision,[{kind:invited?'kit':'review',member:m.id}]);
    return json({state:projection(next,actor),revision:saved});
  }
  if(path==='/api/registrations/sync'&&method==='POST'){
