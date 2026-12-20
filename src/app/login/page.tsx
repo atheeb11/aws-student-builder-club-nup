@@ -1,6 +1,6 @@
 "use client";
 import {useState, FormEvent} from "react";
-import Image from "next/image";
+import {ClubWordmark} from "@/components/ClubWordmark";
 import Link from "next/link";
 import {ArrowLeft,ArrowRight,ShieldCheck,LogOut} from "lucide-react";
 import {useEnterprise} from "@/context/EnterpriseContext";
@@ -49,8 +49,7 @@ export default function Login() {
   <div className="flex flex-1 items-center justify-center px-4 pb-16">
    <div className="w-full max-w-[465px] rounded-3xl border border-white/15 bg-[#08182d] p-6 shadow-2xl sm:p-9">
     <div className="flex items-center gap-3 border-b border-white/10 pb-6">
-     <Image src="/images/aws-sbc-logo.png" width={54} height={54} alt="" className="h-14 w-14 rounded-xl bg-white object-contain"/>
-     <div><div className="font-bold">AWS Student Builder Club</div><div className="text-sm text-slate-300">Nusa Putra University</div></div>
+     <ClubWordmark university={t("Nusa Putra University","Universitas Nusa Putra")}/>
     </div>
     <h1 className="mt-7 text-[30px] font-extrabold tracking-tight">{session?.role?t("Welcome back","Selamat datang"):sent?t("Check your inbox","Periksa email Anda"):t("Member sign-in","Masuk sebagai anggota")}</h1>
     <div className="mt-3 space-y-5">
