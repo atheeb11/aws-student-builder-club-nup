@@ -334,6 +334,7 @@ const readKit=(who,id)=>call('/api/kit/details',who,{id},{},'POST');
  assert.equal(received.builderKitInventory,0);
  assert.equal(received.kitDistributions.find(x=>x.memberId===target.id).verifiedBy,reviewer.id);
  assert.equal((await session(targetEmail)).member.builderKitStatus,'collected');
+ await op(admin,{op:'kit.resend',id:target.id,previous:'collected',expectedEmail:targetEmail,expectedNumber:target.registrationNumber},409);
  assert.equal((await call('/member',targetEmail)).headers.get('Location'),'/kit');
  assert.equal((await call('/member?view=dashboard',targetEmail)).status,200);
  await op(rev,collect,409);
@@ -479,6 +480,12 @@ const readKit=(who,id)=>call('/api/kit/details',who,{id},{},'POST');
  const invite={op:'kit.invite',id:target.id,previous:'eligible'};
  offline=true;
  assert.equal((await action(invite)).status,200);
+ const pendingKit=(await work(admin)).revision;
+ const duplicateKit=await action({op:'kit.resend',id:target.id,previous:'invited',expectedEmail:targetEmail,expectedNumber:target.registrationNumber});
+ assert.equal(duplicateKit.status,409);
+ assert.match((await duplicateKit.json()).error,/kit invitation is already queued/);
+ assert.equal((await work(admin)).revision,pendingKit);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM club_outbox').get().n,1);
  assert.equal((await action({op:'kit.undo',id:target.id,previous:'invited',note:'Withdraw the invitation'})).status,200);
  offline=false;
  db.exec('UPDATE club_outbox SET due=0');
@@ -488,6 +495,67 @@ const readKit=(who,id)=>call('/api/kit/details',who,{id},{},'POST');
  assert.equal(delivered[4].kind,'kit');
  assert.equal(delivered.length,5);
  assert.equal(db.prepare('SELECT count(*) AS n FROM club_outbox').get().n,0);
+ delivered.length=attempts.length=0;
+ // Use the real operations endpoint with a local database and mock mailer.
+ db.exec('SAVEPOINT kit_resend_tests');
+ const resendKit=person=>({op:'kit.resend',id:person.id,previous:'invited',expectedEmail:person.email,expectedNumber:person.registrationNumber});
+ const kitRequest=resendKit(target);
+ setupSession(targetEmail);
+ const kitBefore=await work(admin);
+ for(const who of [reviewer.email,targetEmail]){
+  assert.equal((await call('/api/operations',who,{...kitRequest,revision:kitBefore.revision},{},'POST')).status,403);
+ }
+ for(const fields of [{expectedEmail:admin},{expectedNumber:'wrong'},{id:'unknown'},resendKit(applicant),
+                      {...resendKit(m),previous:'registered'},{id:'m1',previous:'eligible'}]){
+  assert.equal((await action({...kitRequest,...fields})).status,409);
+ }
+ const noticeKey=env.CLUB_NOTICE_KEY;
+ delete env.CLUB_NOTICE_KEY;
+ assert.equal((await action(kitRequest)).status,503);
+ env.CLUB_NOTICE_KEY=noticeKey;
+ assert.equal((await work(admin)).revision,kitBefore.revision);
+ assert.equal(attempts.length,0);
+ // A form opened before a resend must still submit with its existing proof.
+ const opened=await (await checkKit(targetEmail,target.registrationNumber)).json();
+ assert.ok(opened.proof);
+ assert.equal((await action({...kitRequest,email:admin,kind:'receipt',stock:50,url:'https://example.org'})).status,200);
+ assert.deepEqual(delivered.map(n=>[n.kind,n.email,n.number]),[['kit',targetEmail,target.registrationNumber]]);
+ const kitAfter=await work(admin);
+ for(const field of ['members','kitDistributions','builderKitInventory','kitFormUrl','notifications']){
+  assert.deepEqual(kitAfter.state[field],kitBefore.state[field]);
+ }
+ assert.equal(kitAfter.state.auditLogs[0].action,'RESEND_KIT_LINK');
+ assert.equal(kitAfter.state.auditLogs[0].target,target.id);
+ assert.equal((await action({...kitRequest,revision:kitBefore.revision})).status,409);
+ assert.equal((await action(kitRequest)).status,429);
+ assert.equal(attempts.length,1);
+ // Advance only the mock audit timestamp to test a later retry, then
+ // complete registration while that email is waiting in the outbox.
+ const readContent=()=>JSON.parse(db.prepare('SELECT content FROM club WHERE id=1').get().content);
+ const storeContent=state=>db.prepare('UPDATE club SET content=? WHERE id=1').run(JSON.stringify(state));
+ const aged=readContent();
+ aged.auditLogs[0].timestamp=new Date(Date.now()-61000).toISOString();
+ storeContent(aged);
+ offline=true;
+ assert.equal((await action(kitRequest)).status,200);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM club_outbox').get().n,1);
+ offline=false;
+ assert.equal((await call('/api/kit/register',targetEmail,{...opened,...kitFixture,registrationNumber:target.registrationNumber},{},'POST')).status,200);
+ assert.equal((await action(kitRequest)).status,409);
+ db.exec('UPDATE club_outbox SET due=0');
+ assert.equal((await (await tick()).json()).sent,0);
+ assert.deepEqual(delivered.map(n=>n.kind),['kit','registered']);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM club_outbox').get().n,0);
+ db.exec('ROLLBACK TO kit_resend_tests');
+ const older=readContent();
+ delete older.kitDistributions.find(d=>d.memberId===target.id).invitedAt;
+ storeContent(older);
+ assert.equal((await action(kitRequest)).status,200);
+ assert.equal(delivered.at(-1).kind,'kit');
+ assert.equal(delivered.at(-1).email,targetEmail);
+ assert.deepEqual((await work(admin)).state.kitDistributions,older.kitDistributions);
+ db.exec('ROLLBACK TO kit_resend_tests; RELEASE kit_resend_tests');
+ console.log('PASS — kit link resends, unchanged invitation and stock, legacy records, duplicate protection and cancellation on registration');
  delivered.length=attempts.length=0;
  const candidate=(await work(admin)).state.committee.find(c=>c.status==='pending_activation');
  const address='new.officer@nusaputra.ac.id',other='replacement@nusaputra.ac.id';
