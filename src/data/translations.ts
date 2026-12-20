@@ -18,9 +18,8 @@ export const translations = {
       eyebrow: "NUSA PUTRA UNIVERSITY",
       headlineLine1: "AWS Student",
       headlineLine2: "Builder Club",
-      supporting: "Cloud workshops for Nusa Putra students",
       description:
-        "Bring a class project or start with your first website. Learn how to put it online with AWS alongside students from across campus.",
+        "Join a hands-on workshop, build your first website on AWS, or get feedback on a class project.",
       primaryCta: "Join the Club",
       secondaryCta: "View programs",
       scrollCue: "About the club",
@@ -221,9 +220,8 @@ export const translations = {
       eyebrow: "UNIVERSITAS NUSA PUTRA",
       headlineLine1: "AWS Student",
       headlineLine2: "Builder Club",
-      supporting: "Lokakarya cloud untuk mahasiswa Nusa Putra",
       description:
-        "Bawa proyek kuliah atau mulai dengan situs web pertamamu. Belajar menerbitkan situs di AWS bersama mahasiswa lintas fakultas.",
+        "Ikuti lokakarya, buat situs web pertamamu di AWS, atau minta masukan untuk proyek kuliahmu.",
       primaryCta: "Gabung Klub",
       secondaryCta: "Lihat program",
       scrollCue: "Tentang klub",
