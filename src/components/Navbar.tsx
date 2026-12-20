@@ -46,7 +46,19 @@ export function Navbar({ teamPage = false }: { teamPage?: boolean }) {
   const moreOpen = menu === "more";
   const closeMenu = () => setMenu(null);
   const header = useRef<HTMLElement>(null);
+  const start = useRef<HTMLSpanElement>(null);
+  const [scrolled, setScrolled] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+
+  // Only change the palette when the top strip leaves or re-enters the viewport.
+  useEffect(() => {
+    const marker = start.current;
+    if (!marker) return;
+    const observer = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     if (!menu) return;
     const escape = (e: KeyboardEvent) => {
@@ -131,79 +143,82 @@ export function Navbar({ teamPage = false }: { teamPage?: boolean }) {
   );
 
   return (
-    <header ref={header} className={styles.header}>
-      <div className={styles.bar}>
-        <a
-          href={publicLink("home", teamPage)}
-          onClick={closeMenu}
-          className={styles.brand}
-          aria-label={`AWS ${t.nav.brandTitle}, ${t.nav.university}`}
-        >
-          <ClubWordmark university={t.nav.university} masthead />
-        </a>
-        <nav aria-label={navLabel} className={styles.navigation}>
-          {links}
-          <div className={styles.more}>
-            <button
-              type="button"
-              aria-expanded={moreOpen}
-              aria-controls={moreOpen ? "more-pages" : undefined}
-              onClick={event => toggleMenu(event.currentTarget, "more")}
-              data-active={secondary.has(activeSection) || undefined}
-            >
-              {id ? "Lainnya" : "More"} <ChevronDown size={15} aria-hidden="true" />
-            </button>
-            {moreOpen && (
-              <div id="more-pages" className={styles.menu}>
-                <div className={styles.sections}>{NAV_SECTIONS.filter(item => secondary.has(item.id)).map(link)}</div>
-              </div>
-            )}
-          </div>
-        </nav>
-        <div className={styles.tools}>
-          <div className={styles.languages} role="group" aria-label={id ? "Pilih bahasa" : "Language selector"}>
-            <button type="button" lang="en" aria-pressed={!id} onClick={() => setLanguage("en")}>EN</button>
-            <span aria-hidden="true">/</span>
-            <button type="button" lang="id" aria-pressed={id} onClick={() => setLanguage("id")}>ID</button>
-          </div>
-          <button type="button" className={styles.switcher}
-            onClick={() => setLanguage(id ? "en" : "id")}
-            aria-label={id ? "Ganti bahasa ke Inggris" : "Toggle Language"}
-            title={id ? "English" : "Bahasa Indonesia"}>
-            <Globe size={16} strokeWidth={1.8} aria-hidden="true" />
-            {language.toUpperCase()}
-          </button>
-          <div className={styles.actions}>{actions}</div>
-          <button
-            type="button" onClick={event => toggleMenu(event.currentTarget, "mobile")} className={styles.toggle}
-            aria-label={mobileOpen ? (id ? "Tutup menu" : "Close menu") : (id ? "Buka menu" : "Open menu")}
-            aria-expanded={mobileOpen}
-            aria-controls={mobileOpen ? "mobile-menu" : undefined}
+    <>
+      <span ref={start} className={styles.start} aria-hidden="true" />
+      <header ref={header} className={styles.header} data-scrolled={scrolled}>
+        <div className={styles.bar}>
+          <a
+            href={publicLink("home", teamPage)}
+            onClick={closeMenu}
+            className={styles.brand}
+            aria-label={`AWS ${t.nav.brandTitle}, ${t.nav.university}`}
           >
-            {mobileOpen ? <X size={23} aria-hidden="true" /> : (
-              <svg width="23" height="20" viewBox="0 0 23 20" fill="none" aria-hidden="true">
-                <path d="M1 3h21M1 10h21M7 17h15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            )}
-          </button>
-        </div>
-      </div>
-      {mobileOpen && (
-        <nav id="mobile-menu" aria-label={navLabel} className={styles.menu}>
-          <div className={styles.sections}>{links}</div>
-          <div className={styles.account}>
-            <div className={styles.mobileActions}>{actions}</div>
-            <div className={styles.staff}>
-              <a href="/committee" onClick={closeMenu}>
-                {id ? "Pengurus" : "Committee"} <ChevronRight size={15} aria-hidden="true" />
-              </a>
-              <a href="/admin" onClick={closeMenu}>
-                {t.nav.admin} <ChevronRight size={15} aria-hidden="true" />
-              </a>
+            <ClubWordmark university={t.nav.university} masthead />
+          </a>
+          <nav aria-label={navLabel} className={styles.navigation}>
+            {links}
+            <div className={styles.more}>
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                aria-controls={moreOpen ? "more-pages" : undefined}
+                onClick={event => toggleMenu(event.currentTarget, "more")}
+                data-active={secondary.has(activeSection) || undefined}
+              >
+                {id ? "Lainnya" : "More"} <ChevronDown size={15} aria-hidden="true" />
+              </button>
+              {moreOpen && (
+                <div id="more-pages" className={styles.menu}>
+                  <div className={styles.sections}>{NAV_SECTIONS.filter(item => secondary.has(item.id)).map(link)}</div>
+                </div>
+              )}
             </div>
+          </nav>
+          <div className={styles.tools}>
+            <div className={styles.languages} role="group" aria-label={id ? "Pilih bahasa" : "Language selector"}>
+              <button type="button" lang="en" aria-pressed={!id} onClick={() => setLanguage("en")}>EN</button>
+              <span aria-hidden="true">/</span>
+              <button type="button" lang="id" aria-pressed={id} onClick={() => setLanguage("id")}>ID</button>
+            </div>
+            <button type="button" className={styles.switcher}
+              onClick={() => setLanguage(id ? "en" : "id")}
+              aria-label={id ? "Ganti bahasa ke Inggris" : "Toggle Language"}
+              title={id ? "English" : "Bahasa Indonesia"}>
+              <Globe size={16} strokeWidth={1.8} aria-hidden="true" />
+              {language.toUpperCase()}
+            </button>
+            <div className={styles.actions}>{actions}</div>
+            <button
+              type="button" onClick={event => toggleMenu(event.currentTarget, "mobile")} className={styles.toggle}
+              aria-label={mobileOpen ? (id ? "Tutup menu" : "Close menu") : (id ? "Buka menu" : "Open menu")}
+              aria-expanded={mobileOpen}
+              aria-controls={mobileOpen ? "mobile-menu" : undefined}
+            >
+              {mobileOpen ? <X size={23} aria-hidden="true" /> : (
+                <svg width="23" height="20" viewBox="0 0 23 20" fill="none" aria-hidden="true">
+                  <path d="M1 3h21M1 10h21M7 17h15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              )}
+            </button>
           </div>
-        </nav>
-      )}
-    </header>
+        </div>
+        {mobileOpen && (
+          <nav id="mobile-menu" aria-label={navLabel} className={styles.menu}>
+            <div className={styles.sections}>{links}</div>
+            <div className={styles.account}>
+              <div className={styles.mobileActions}>{actions}</div>
+              <div className={styles.staff}>
+                <a href="/committee" onClick={closeMenu}>
+                  {id ? "Pengurus" : "Committee"} <ChevronRight size={15} aria-hidden="true" />
+                </a>
+                <a href="/admin" onClick={closeMenu}>
+                  {t.nav.admin} <ChevronRight size={15} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </nav>
+        )}
+      </header>
+    </>
   );
 }

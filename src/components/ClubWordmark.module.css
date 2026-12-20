@@ -67,5 +67,5 @@
   text-transform: uppercase;
   letter-spacing: .105em;
   margin-top: .42em;
-  color: #50637a;
+  color: var(--wordmark-caption, #50637a);
 }
