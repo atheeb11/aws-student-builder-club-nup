@@ -67,21 +67,27 @@ interface EnterpriseContextValue {
 
 const EnterpriseContext = createContext<EnterpriseContextValue | null>(null);
 
+let rupiah: Intl.NumberFormat | undefined;
+let jakarta: Intl.DateTimeFormat | undefined;
+
 export function formatIDR(amount: number): string {
-  return new Intl.NumberFormat("id-ID", {
+  rupiah ??= new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     maximumFractionDigits: 0,
-  }).format(amount);
+  });
+  return rupiah.format(amount);
 }
 
 export function formatJakartaDate(iso?: string): string {
-  if (!iso || !Number.isFinite(Date.parse(iso))) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
+  const timestamp = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(timestamp)) return "—";
+  jakarta ??= new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Jakarta",
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(iso));
+  });
+  return jakarta.format(timestamp);
 }
 
 export interface PortalSession {
@@ -133,19 +139,24 @@ export function EnterpriseProvider({children}:{children:React.ReactNode}) {
   },[]);
   useEffect(()=>{
     if(!session?.role)return;
-    const controller=new AbortController();
+    let pending:AbortController | undefined;
     const refreshSession=async()=>{
+      pending?.abort();
+      const controller=new AbortController();
+      pending=controller;
       try {
         const response=await fetch("/api/session",{cache:"no-store",signal:controller.signal});
         if(!response.ok)return;
         const profile:PortalSession=await response.json();
         if(controller.signal.aborted)return;
         if(profile.role!==session.role || profile.email!==session.email || profile.accountId!==session.accountId){location.reload();return;}
-        setSession(profile);
+        // Opening the keyboard or returning from another app can refocus the tab.
+        // Keep the existing context when the session payload is unchanged.
+        setSession(current=>JSON.stringify(current)===JSON.stringify(profile)?current:profile);
       }catch{ /* Keep the previous view if offline. */ }
     };
     window.addEventListener("focus",refreshSession);
-    return ()=>{controller.abort();window.removeEventListener("focus",refreshSession);};
+    return ()=>{pending?.abort();window.removeEventListener("focus",refreshSession);};
   },[session?.email,session?.role,session?.accountId]);
   const logout=useCallback(async()=>{
     await queue.current;
