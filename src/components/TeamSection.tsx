@@ -1,9 +1,9 @@
 "use client";
 
-import { publicLink } from "@/lib/publicRoutes";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Landmark } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
+import { publicLink } from "@/lib/publicRoutes";
 import { Portrait, ProfileLinks } from "./TeamProfile";
 
 export function TeamSection() {
@@ -12,33 +12,54 @@ export function TeamSection() {
   const president = data.team.find(member => member.position === "President");
 
   return (
-    <section id="team" className="bg-white px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-      <div className="mx-auto flex max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#071426] text-white sm:flex-row">
+    <section id="team" className="bg-white px-5 py-12 text-aws-midnight sm:px-8 sm:py-16 lg:py-24">
+      <div className="mx-auto flex max-w-5xl flex-col items-center justify-center gap-9 md:flex-row md:gap-[7%] lg:gap-[9%]">
         {president && (
-          <div className="relative aspect-[6/5] bg-[#101d2d] sm:aspect-auto sm:min-h-96 sm:w-2/5 sm:shrink-0">
-            <Portrait member={president} />
+          <div className="flex w-60 shrink-0 gap-5 sm:w-72 md:w-[40%] lg:gap-7">
+            <div aria-hidden="true" className="hidden flex-col items-center gap-5 md:flex">
+              <span className="w-px grow bg-slate-300" />
+              <span className="rotate-180 text-[10px] font-semibold tracking-[0.2em] whitespace-nowrap text-slate-500 uppercase [writing-mode:vertical-rl]">
+                AWS Student Builder Club
+              </span>
+            </div>
+            <div className="relative flex-1">
+              <div aria-hidden="true" className="absolute -bottom-2 -left-2 h-2/5 w-3/5 rounded-bl-xl bg-aws-orange md:-bottom-3 md:-left-3" />
+              <div className="relative aspect-[5/6] overflow-hidden rounded-lg bg-aws-midnight shadow-[0_16px_36px_-18px_rgba(7,20,38,.35)]">
+                <Portrait member={president} />
+              </div>
+            </div>
           </div>
         )}
-        <div className="flex flex-col items-start justify-center px-6 py-8 sm:px-9 sm:py-12 lg:px-16">
+
+        <div className="flex min-w-0 flex-col items-center text-center md:items-start md:text-left">
           {president && (
             <>
-              <p className="mb-3 flex items-center gap-3 text-xs font-bold uppercase tracking-[.16em] text-[#ffac33]">
-                <span aria-hidden="true" className="h-0.5 w-8 bg-[#ff9900]" />
+              <p className="flex items-center gap-3 text-xs font-bold tracking-[.18em] text-aws-navy uppercase">
+                <span aria-hidden="true" className="h-0.5 w-9 bg-aws-orange" />
                 {t.team.featuredBadge}
+                <span aria-hidden="true" className="h-0.5 w-9 bg-aws-orange md:hidden" />
               </p>
-              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+              <h2 className="mt-4 max-w-full font-display text-[clamp(2rem,9vw,3rem)] leading-[1.06] font-bold tracking-[-.045em] text-balance wrap-anywhere md:text-[clamp(2.5rem,5.2vw,4rem)]">
                 {president.fullName}
               </h2>
-              <p className="mt-2 text-sm font-medium text-slate-300 sm:text-base">{t.nav.university}</p>
-              <p className="mt-5 max-w-md leading-relaxed text-slate-200">
+              <p className="mt-3 flex items-center gap-2.5 text-sm font-medium text-slate-600 sm:text-base">
+                <Landmark size={18} strokeWidth={1.7} aria-hidden="true" />
+                {t.nav.university}
+              </p>
+              <p className="mt-6 max-w-md border-t border-slate-200 pt-5 text-base leading-relaxed text-balance text-slate-600 md:text-pretty lg:mt-8 lg:pt-6 lg:text-lg">
                 {president.bio[language] || t.team.bioFallback}
               </p>
               <ProfileLinks member={president} />
             </>
           )}
-          <a href={publicLink("team")} className="group mt-7 inline-flex min-h-12 items-center gap-4 rounded-lg bg-[#ff9900] px-5 text-sm font-bold text-[#071426] transition-colors hover:bg-[#ffb54a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+          <a
+            href={publicLink("team")}
+            className="group mt-7 inline-flex min-h-12 items-center gap-5 rounded-md bg-aws-midnight px-5 text-sm font-semibold text-white transition-colors hover:bg-aws-navy focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-aws-electric lg:mt-8"
+          >
             {t.team.cta}
-            <ArrowRight size={18} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+            <span aria-hidden="true" className="border-l border-white/25 pl-4 text-aws-orange">
+              <ArrowRight size={18} className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+            </span>
           </a>
         </div>
       </div>
