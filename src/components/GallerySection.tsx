@@ -24,6 +24,8 @@ export function GallerySection() {
     return publishedMedia.filter((g) => g.category === filter);
   }, [publishedMedia, filter]);
 
+  if (!publishedMedia.length) return null;
+
   return (
     <section
       id="gallery"

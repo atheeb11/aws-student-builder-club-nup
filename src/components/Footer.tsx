@@ -1,8 +1,9 @@
 "use client";
 
+import { SiteDialog } from "./SiteDialog";
+import { publicLink } from "@/lib/publicRoutes";
 import React, { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import {
   ArrowUp,
   ArrowUpRight,
@@ -21,8 +22,8 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
 import { REGISTRATION_URL } from "@/lib/constants";
 
-export function Footer() {
-  const { t } = useLanguage();
+export function Footer({ teamPage = false }: { teamPage?: boolean }) {
+  const { t, language } = useLanguage();
   const { data } = useClubData();
   const [legalModal, setLegalModal] = useState<"privacy" | "terms" | null>(
     null
@@ -31,7 +32,8 @@ export function Footer() {
   const { socialLinks, campusAddress, contactEmail } = data.settings;
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 });
+    document.querySelector<HTMLElement>("header a")?.focus({preventScroll:true});
   };
 
   return (
@@ -117,13 +119,13 @@ export function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm text-[#B6C2D1]">
               <li>
-                <a href="#about" className="hover:text-white transition-colors">
+                <a href={publicLink("about", teamPage)} className="hover:text-white transition-colors">
                   {t.nav.about}
                 </a>
               </li>
               <li>
                 <a
-                  href="#programs"
+                  href={publicLink("programs", teamPage)}
                   className="hover:text-white transition-colors"
                 >
                   {t.nav.programs}
@@ -131,7 +133,7 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="#events"
+                  href={publicLink("events", teamPage)}
                   className="hover:text-white transition-colors"
                 >
                   {t.nav.events}
@@ -139,19 +141,19 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="#projects"
+                  href={publicLink("projects", teamPage)}
                   className="hover:text-white transition-colors"
                 >
                   {t.nav.projects}
                 </a>
               </li>
               <li>
-                <a href="#team" className="hover:text-white transition-colors">
+                <a href={publicLink("team", teamPage)} className="hover:text-white transition-colors">
                   {t.nav.team}
                 </a>
               </li>
               <li>
-                <a href="#faq" className="hover:text-white transition-colors">
+                <a href={publicLink("faq", teamPage)} className="hover:text-white transition-colors">
                   {t.nav.faq}
                 </a>
               </li>
@@ -206,7 +208,7 @@ export function Footer() {
                   <Mail className="w-4 h-4 text-[#00CFFF] shrink-0" />
                   <a
                     href={`mailto:${contactEmail}`}
-                    className="hover:text-white transition-colors"
+                    className="min-w-0 [overflow-wrap:anywhere] hover:text-white transition-colors"
                   >
                     {contactEmail}
                   </a>
@@ -223,19 +225,19 @@ export function Footer() {
                 <ArrowUp className="w-3.5 h-3.5 text-[#FF9900]" />
                 <span>{t.footer.backToTop}</span>
               </button>
-              <Link
+              <a
                 href="/committee"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-[#B6C2D1] hover:text-white transition-colors"
               >
-                <span>Committee Portal</span>
-              </Link>
-              <Link
+                <span>{language==="id" ? "Portal pengurus" : "Committee Portal"}</span>
+              </a>
+              <a
                 href="/admin"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-[#B6C2D1] hover:text-white transition-colors"
               >
                 <Shield className="w-3.5 h-3.5 text-[#00CFFF]" />
                 <span>{t.nav.admin}</span>
-              </Link>
+              </a>
             </div>
           </div>
         </div>
@@ -269,46 +271,27 @@ export function Footer() {
 
       {/* Privacy & Terms Modal */}
       {legalModal && (
-        <div
-          className="fixed inset-0 z-50 bg-[#030B17]/85 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setLegalModal(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl bg-[#071426] border border-white/15 p-6 sm:p-8 space-y-4 text-white shadow-2xl"
-          >
+        <SiteDialog title={legalModal === "privacy" ? t.footer.privacy : t.footer.terms} close={()=>setLegalModal(null)}>
+          <div className="w-full max-w-lg rounded-2xl bg-[#071426] border border-white/15 p-6 sm:p-8 space-y-4 text-white">
             <div className="flex items-center justify-between">
               <h3 className="text-xl font-bold">
                 {legalModal === "privacy" ? t.footer.privacy : t.footer.terms}
               </h3>
               <button
                 type="button"
+                aria-label={t.programs.closeBtn}
                 onClick={() => setLegalModal(null)}
                 className="p-2 rounded-lg hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            {legalModal === "privacy" ? (
-              <p className="text-sm text-[#B6C2D1] leading-relaxed">
-                AWS Student Builder Club at Nusa Putra University respects
-                student privacy. Registration details (including university
-                email ending in @nusaputra.ac.id, NIM, phone number, faculty,
-                study program, and Student ID card) are collected exclusively
-                for club membership verification, workshop coordination, and
-                sharing the AWS Student Builder Kit registration link.
-              </p>
-            ) : (
-              <p className="text-sm text-[#B6C2D1] leading-relaxed">
-                Membership in the AWS Student Builder Club at Nusa Putra
-                University is open to active students who uphold academic
-                integrity, respectful collaboration, and responsible use of
-                cloud computing resources. This website is operated by a
-                student-led university community.
-              </p>
-            )}
+            <p className="text-sm text-[#B6C2D1] leading-relaxed">
+              {legalModal === "privacy" ? t.footer.privacyText : t.footer.termsText}
+            </p>
+            {contactEmail && <a className="block text-sm text-sky-300 underline [overflow-wrap:anywhere]" href={"mailto:"+contactEmail}>{contactEmail}</a>}
           </div>
-        </div>
+        </SiteDialog>
       )}
     </footer>
   );

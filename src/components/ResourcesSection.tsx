@@ -37,19 +37,19 @@ const LEARNING_PATHS: Array<{
     level: "Intermediate",
     color: "#00CFFF",
     title: {
-      en: "Serverless & Applied AI Path",
-      id: "Jalur Serverless & AI Terapan",
+      en: "Building a serverless API",
+      id: "Membuat API serverless",
     },
     steps: {
       en: [
-        "1. Build event-driven APIs with Lambda & API Gateway",
-        "2. Explore Amazon Bedrock generative AI labs on Skill Builder",
-        "3. Share architecture learnings on AWS Builder Center",
+        "1. Create a Lambda function and connect it to API Gateway",
+        "2. Save the request data in DynamoDB",
+        "3. Test the API and review the logs in CloudWatch",
       ],
       id: [
-        "1. Bangun API berbasis event dengan Lambda & API Gateway",
-        "2. Jelajahi lab AI generatif Amazon Bedrock di Skill Builder",
-        "3. Bagikan pembelajaran arsitektur di AWS Builder Center",
+        "1. Buat fungsi Lambda dan hubungkan ke API Gateway",
+        "2. Simpan data permintaan di DynamoDB",
+        "3. Uji API dan periksa log di CloudWatch",
       ],
     },
   },
@@ -62,36 +62,43 @@ const LEARNING_PATHS: Array<{
     },
     steps: {
       en: [
-        "1. Deep-dive into AWS Documentation for VPC, ECS & CDK",
-        "2. Practice multi-tier architecture patterns",
-        "3. Prepare for AWS Solutions Architect Associate Certification",
+        "1. Read the AWS guides for VPC, ECS and CDK",
+        "2. Deploy a web application with a separate database",
+        "3. Review the Solutions Architect exam guide",
       ],
       id: [
         "1. Pelajari Dokumentasi AWS untuk VPC, ECS & CDK",
-        "2. Latih pola arsitektur multi-lapis",
-        "3. Persiapkan Sertifikasi AWS Solutions Architect Associate",
+        "2. Jalankan aplikasi web dengan basis data terpisah",
+        "3. Baca panduan ujian Solutions Architect",
       ],
     },
   },
 ];
+
+const idCategory: Record<string,string> = {
+  "Student Platform":"Platform mahasiswa", "Digital Learning":"Pembelajaran digital",
+  "Community Hub":"Komunitas", "Hands-On Labs":"Lab praktik",
+  "Reference":"Referensi", "Certifications":"Sertifikasi",
+};
 
 export function ResourcesSection() {
   const { language, t } = useLanguage();
   const { data } = useClubData();
   const [query, setQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<
-    "All" | ProgramDifficulty | "All Levels"
+    "All" | ProgramDifficulty
   >("All");
 
   const filteredResources = useMemo(() => {
     return data.resources.filter((r) => {
-      const matchesLevel = levelFilter === "All" || r.level === levelFilter;
+      const matchesLevel = levelFilter === "All" || r.level === levelFilter || r.level === "All Levels";
       const q = query.trim().toLowerCase();
       const matchesQuery =
         !q ||
         r.title.toLowerCase().includes(q) ||
         r.description[language].toLowerCase().includes(q) ||
-        r.category.toLowerCase().includes(q);
+        r.category.toLowerCase().includes(q) ||
+        (language === "id" && idCategory[r.category]?.toLowerCase().includes(q));
       return matchesLevel && matchesQuery;
     });
   }, [data.resources, query, levelFilter, language]);
@@ -122,41 +129,44 @@ export function ResourcesSection() {
             <div className="relative flex-1 sm:w-72">
               <Search className="w-4 h-4 text-[#B6C2D1] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
+                type="search"
+                aria-label={t.resources.searchPlaceholder}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.resources.searchPlaceholder}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#030B17] border border-white/15 text-sm text-white placeholder:text-[#B6C2D1]/60 focus:outline-none focus:border-[#00CFFF]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#030B17] border border-white/15 text-sm text-white placeholder:text-[#B6C2D1]/85 focus:outline-none focus:border-[#00CFFF]"
               />
             </div>
             <select
               value={levelFilter}
               onChange={(e) =>
                 setLevelFilter(
-                  e.target.value as "All" | ProgramDifficulty | "All Levels"
+                  e.target.value as "All" | ProgramDifficulty
                 )
               }
-              aria-label="Filter by difficulty level"
+              aria-label={language === "id" ? "Pilih tingkat" : "Filter by level"}
               className="px-4 py-2.5 rounded-xl bg-[#030B17] border border-white/15 text-sm text-white focus:outline-none focus:border-[#00CFFF]"
             >
               <option value="All">{t.resources.allLevels}</option>
-              <option value="Beginner">Beginner</option>
-              <option value="Intermediate">Intermediate</option>
-              <option value="Advanced">Advanced</option>
-              <option value="All Levels">All Levels</option>
+              <option value="Beginner">{t.programs.levels.Beginner}</option>
+              <option value="Intermediate">{t.programs.levels.Intermediate}</option>
+              <option value="Advanced">{t.programs.levels.Advanced}</option>
             </select>
           </div>
         </div>
 
         {/* Official Platforms Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
+          {!filteredResources.length && <p className="col-span-full py-4 text-[#B6C2D1]" role="status">
+            {language === "id" ? "Tidak ada hasil. Coba kata kunci atau tingkat lain." : "No matches. Try a different topic or level."}
+          </p>}
           {filteredResources.map((res, idx) => (
             <motion.a
               key={res.id}
               href={res.url}
               target="_blank"
               rel="noopener noreferrer"
-              initial={{ opacity: 0, y: 18 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: idx * 0.05 }}
@@ -166,10 +176,10 @@ export function ResourcesSection() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="px-2.5 py-1 rounded-md bg-[#0972D3]/20 text-[#00CFFF] text-[11px] font-bold uppercase">
-                    {res.category}
+                    {language === "id" ? idCategory[res.category] || res.category : res.category}
                   </span>
                   <span className="text-[11px] font-semibold text-[#B6C2D1]">
-                    {res.level}
+                    {res.level === "All Levels" ? t.resources.allLevels : t.programs.levels[res.level]}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -202,7 +212,7 @@ export function ResourcesSection() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {LEARNING_PATHS.map((path) => (
               <div
-                key={path.level}
+                key={t.programs.levels[path.level]}
                 className="p-6 rounded-2xl bg-[#030B17]/80 border border-white/10 space-y-4"
               >
                 <span
@@ -212,7 +222,7 @@ export function ResourcesSection() {
                     color: path.color,
                   }}
                 >
-                  {path.level}
+                  {t.programs.levels[path.level]}
                 </span>
                 <h4 className="text-lg font-bold text-white">
                   {path.title[language]}

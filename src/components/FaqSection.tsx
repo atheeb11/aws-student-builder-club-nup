@@ -22,7 +22,7 @@ export function FaqSection() {
     >
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center space-y-4 mb-14">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FF9900]/15 text-[#B86800] text-xs font-bold uppercase tracking-widest">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FF9900]/15 text-[#8A4B00] text-xs font-bold uppercase tracking-widest">
             <HelpCircle className="w-3.5 h-3.5" />
             {t.faq.badge}
           </span>

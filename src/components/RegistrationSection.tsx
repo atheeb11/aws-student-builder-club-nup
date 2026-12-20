@@ -12,10 +12,10 @@ import {
   QrCode,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { REGISTRATION_URL } from "@/lib/constants";
+import { KIT_URL, REGISTRATION_URL } from "@/lib/constants";
 
 export function RegistrationSection() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   return (
     <section
@@ -48,7 +48,7 @@ export function RegistrationSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Left: Benefits & Requirements */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={false}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
@@ -93,13 +93,16 @@ export function RegistrationSection() {
               <div className="flex items-start gap-3">
                 <Gift className="w-5 h-5 text-[#FF9900] shrink-0 mt-0.5" />
                 <p className="text-sm sm:text-base font-bold text-white">
-                  “{t.registration.kitBanner}”
+                  {t.registration.kitBanner}
                 </p>
               </div>
               <div className="flex items-start gap-3 pl-8">
                 <MailCheck className="w-4 h-4 text-[#00CFFF] shrink-0 mt-0.5" />
                 <p className="text-xs sm:text-sm text-[#B6C2D1]">
                   {t.registration.emailNotice}
+                  <a className="mt-3 flex items-center gap-1 font-semibold text-[#ffb23b] hover:underline" href={KIT_URL}>
+                    {language==="id"?"Sudah diundang? Buka formulir kit":"Already invited? Open the kit form"}<ArrowUpRight size={16}/>
+                  </a>
                 </p>
               </div>
             </div>
@@ -107,7 +110,7 @@ export function RegistrationSection() {
 
           {/* Right: Direct Registration CTA + Functional QR Code */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={false}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.1 }}
@@ -123,9 +126,11 @@ export function RegistrationSection() {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white shadow-xl">
+            <div className="max-w-full p-4 rounded-2xl bg-white shadow-xl">
               <QRCodeSVG
                 value={REGISTRATION_URL}
+                title={t.registration.qrTitle}
+                className="max-w-full h-auto"
                 size={196}
                 bgColor="#FFFFFF"
                 fgColor="#071426"

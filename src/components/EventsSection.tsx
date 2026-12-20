@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
   CalendarPlus,
@@ -12,6 +11,7 @@ import {
   ArrowUpRight,
   X,
 } from "lucide-react";
+import { SiteDialog } from "./SiteDialog";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
 import { EVENT_CATEGORIES } from "@/lib/constants";
@@ -440,21 +440,10 @@ export function EventsSection() {
       </div>
 
       {/* Event Details Modal */}
-      <AnimatePresence>
-        {selectedEvent && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#030B17]/80 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setSelectedEvent(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl rounded-2xl bg-white text-[#232F3E] p-6 sm:p-8 shadow-2xl space-y-5"
+      {selectedEvent && (
+        <SiteDialog title={selectedEvent.title[language]} close={() => setSelectedEvent(null)}>
+            <div
+              className="w-full max-w-xl rounded-2xl bg-white text-[#232F3E] p-6 sm:p-8  space-y-5"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -466,6 +455,7 @@ export function EventsSection() {
                   </h3>
                 </div>
                 <button
+                  aria-label={t.programs.closeBtn}
                   type="button"
                   onClick={() => setSelectedEvent(null)}
                   className="p-2 rounded-lg hover:bg-[#F3F6F9] cursor-pointer"
@@ -513,10 +503,9 @@ export function EventsSection() {
                   <ArrowUpRight className="w-4 h-4" />
                 </a>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+        </SiteDialog>
+      )}
     </section>
   );
 }

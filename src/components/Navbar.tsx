@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { publicLink } from "@/lib/publicRoutes";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Globe, ArrowUpRight, LogIn } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -19,16 +19,43 @@ const NAV_SECTIONS = [
   { id: "faq", key: "faq" },
 ] as const;
 
-export function Navbar() {
+export function Navbar({ teamPage = false }: { teamPage?: boolean }) {
   const { language, setLanguage, t } = useLanguage();
-  const [activeSection, setActiveSection] = useState<string>("home");
+  const [activeSection, setActiveSection] = useState<string>(teamPage ? "team" : "home");
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        toggle.current?.focus();
+      }
+    };
+    const outside = (event: Event) => {
+      if (!header.current?.contains(event.target as Node)) setMobileOpen(false);
+    };
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const close = () => setMobileOpen(false);
+    desktop.addEventListener("change", close);
+    document.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 24);
 
+      if (teamPage) return;
       const scrollPos = window.scrollY + 140;
       for (let i = NAV_SECTIONS.length - 1; i >= 0; i--) {
         const el = document.getElementById(NAV_SECTIONS[i].id);
@@ -42,35 +69,24 @@ export function Navbar() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const handleNavClick = (id: string) => {
-    setMobileOpen(false);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-    }
-  };
+  }, [teamPage]);
 
   return (
-    <header
+    <header ref={header}
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
         scrolled
-          ? "bg-[#071426]/90 backdrop-blur-md border-b border-white/10 shadow-[0_8px_32px_rgba(3,11,23,0.45)]"
-          : "bg-[#232F3E]/75 backdrop-blur-sm border-b border-white/5"
+          ? "bg-[#071426]/95 backdrop-blur-md border-b border-white/10 shadow-[0_8px_32px_rgba(3,11,23,0.45)]"
+          : "bg-[#111f31]/95 backdrop-blur-sm border-b border-white/5"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-2">
         {/* Left: Original Logo + Brand */}
-        <Link
-          href="#home"
-          onClick={(e) => {
-            e.preventDefault();
-            handleNavClick("home");
-          }}
-          className="flex items-center gap-3 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9900] rounded-lg"
+        <a
+          href={publicLink("home", teamPage)}
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center gap-2 min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9900] rounded-lg"
         >
-          <div className="relative w-11 h-11 shrink-0">
+          <div className="relative w-10 h-10 shrink-0 overflow-hidden rounded-lg bg-white">
             <Image
               src="/images/aws-sbc-logo.png"
               alt="AWS Student Builder Club Nusa Putra University Logo"
@@ -88,11 +104,11 @@ export function Navbar() {
               {t.nav.university}
             </div>
           </div>
-        </Link>
+        </a>
 
         {/* Center Navigation */}
         <nav
-          aria-label="Primary Navigation"
+          aria-label={language==="id" ? "Navigasi utama" : "Primary Navigation"}
           className="hidden xl:flex items-center gap-1"
         >
           {NAV_SECTIONS.map((item) => {
@@ -100,12 +116,10 @@ export function Navbar() {
             return (
               <a
                 key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNavClick(item.id);
-                }}
-                className={`relative px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
+                href={publicLink(item.id, teamPage)}
+                aria-current={isActive ? (teamPage ? "page" : "location") : undefined}
+                onClick={() => setMobileOpen(false)}
+                className={`relative whitespace-nowrap px-1.5 py-2 text-[13px] font-medium rounded-lg transition-colors duration-200 ${
                   isActive
                     ? "text-white"
                     : "text-[#B6C2D1] hover:text-white hover:bg-white/5"
@@ -129,11 +143,12 @@ export function Navbar() {
           <div
             className="flex items-center bg-[#030B17]/70 border border-white/15 rounded-full p-1"
             role="group"
-            aria-label="Language Selector"
+            aria-label={language==="id" ? "Pilih bahasa" : "Language selector"}
           >
             <Globe className="w-3.5 h-3.5 text-[#00CFFF] ml-2 mr-1" />
             <button
               type="button"
+              aria-pressed={language === "en"}
               onClick={() => setLanguage("en")}
               className={`px-2.5 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
                 language === "en"
@@ -145,6 +160,7 @@ export function Navbar() {
             </button>
             <button
               type="button"
+              aria-pressed={language === "id"}
               onClick={() => setLanguage("id")}
               className={`px-2.5 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
                 language === "id"
@@ -156,13 +172,13 @@ export function Navbar() {
             </button>
           </div>
 
-          <Link
+          <a
             href="/login"
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-white/15 hover:border-[#00CFFF] bg-[#030B17]/70 text-white text-xs font-bold transition-colors"
           >
             <LogIn className="w-3.5 h-3.5 text-[#00CFFF]" />
             <span>{language === "id" ? "Masuk" : "Login"}</span>
-          </Link>
+          </a>
 
           <a
             href={REGISTRATION_URL}
@@ -187,6 +203,7 @@ export function Navbar() {
           </button>
           <button
             type="button"
+            ref={toggle}
             onClick={() => setMobileOpen((prev) => !prev)}
             className="p-2 rounded-lg text-white hover:bg-white/10 transition-colors"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
@@ -207,18 +224,16 @@ export function Navbar() {
             transition={{ duration: 0.25 }}
             className="xl:hidden bg-[#071426]/98 border-b border-white/10 overflow-hidden"
           >
-            <div className="px-4 py-5 space-y-2 max-h-[80vh] overflow-y-auto">
+            <div className="px-4 py-5 space-y-2 max-h-[calc(100dvh-5rem)] overscroll-contain overflow-y-auto">
               <div className="grid grid-cols-2 gap-2">
                 {NAV_SECTIONS.map((item) => {
                   const isActive = activeSection === item.id;
                   return (
                     <a
                       key={item.id}
-                      href={`#${item.id}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleNavClick(item.id);
-                      }}
+                      href={publicLink(item.id, teamPage)}
+                      aria-current={isActive ? (teamPage ? "page" : "location") : undefined}
+                      onClick={() => setMobileOpen(false)}
                       className={`px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                         isActive
                           ? "bg-[#0972D3]/25 text-white border border-[#0972D3]/50"
@@ -241,28 +256,28 @@ export function Navbar() {
                   <span>{t.nav.join}</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </a>
-                <Link
+                <a
                   href="/login"
                   onClick={() => setMobileOpen(false)}
                   className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-lg border border-[#00CFFF]/40 text-sm font-semibold text-[#00CFFF] hover:text-white"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>{language === "id" ? "Masuk" : "Login"}</span>
-                </Link>
-                <Link
+                </a>
+                <a
                   href="/committee"
                   onClick={() => setMobileOpen(false)}
                   className="inline-flex items-center justify-center px-4 py-3 rounded-lg border border-white/15 text-sm font-medium text-[#B6C2D1] hover:text-white"
                 >
-                  Committee
-                </Link>
-                <Link
+                  {language === "id" ? "Pengurus" : "Committee"}
+                </a>
+                <a
                   href="/admin"
                   onClick={() => setMobileOpen(false)}
                   className="inline-flex items-center justify-center px-4 py-3 rounded-lg border border-white/15 text-sm font-medium text-[#B6C2D1] hover:text-white"
                 >
                   {t.nav.admin}
-                </Link>
+                </a>
               </div>
             </div>
           </motion.div>
