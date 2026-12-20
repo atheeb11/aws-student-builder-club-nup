@@ -29,6 +29,7 @@ export function activationNotices(previous,state,revision){
   if(account.status!=='active'||(prior?.status==='active'&&prior.email===account.email))continue;
   check(identify(account.email,state).role==='committee',409,'This university account cannot sign in. Check its suspension status first.');
   account.activationRevision=revision+1;
+  account.activatedAt=new Date().toISOString();
   jobs.push({kind:'committee',member:account.id},{kind:'committee_admin',member:account.id});
  }
  return jobs;
