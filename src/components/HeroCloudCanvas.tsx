@@ -7,14 +7,18 @@ export function HeroCloudCanvas() {
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !("IntersectionObserver" in window)) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Render the same cloud as a still on touch screens. Avoid creating a GPU
+    // context or fetching Three.js unless there is room for mouse parallax.
+    const animate = window.matchMedia(
+      "(min-width: 64rem) and (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference)"
+    );
     let dispose: (() => void) | undefined;
     let generation = 0;
     const start = async () => {
       const current = ++generation;
       dispose?.();
       dispose = undefined;
-      if (motion.matches) return;
+      if (!animate.matches) return;
       try {
         const canvas = document.createElement("canvas");
         const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
@@ -30,10 +34,10 @@ export function HeroCloudCanvas() {
       }
     };
     void start();
-    motion.addEventListener("change", start);
+    animate.addEventListener("change", start);
     return () => {
       generation++;
-      motion.removeEventListener("change", start);
+      animate.removeEventListener("change", start);
       dispose?.();
     };
   }, []);
@@ -41,7 +45,7 @@ export function HeroCloudCanvas() {
   return (
     <div
       ref={containerRef}
-      className="w-full h-[380px] sm:h-[460px] lg:h-[540px] relative select-none bg-[url('/icon.svg')] bg-center bg-no-repeat bg-size-[66%_auto]"
+      className="relative mx-auto aspect-[6/5] w-full max-w-md select-none bg-[url('/images/hero-cloud.webp')] bg-contain bg-center bg-no-repeat lg:aspect-auto lg:h-[540px] lg:max-w-none"
       aria-hidden="true"
     />
   );

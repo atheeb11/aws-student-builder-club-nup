@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowUpRight,
@@ -24,12 +23,8 @@ export function RegistrationSection() {
     >
       <div className="absolute inset-0 bg-aws-grid opacity-45 pointer-events-none" />
       <div
-        className="absolute -top-32 right-10 w-[460px] h-[460px] rounded-full bg-[#FF9900]/12 blur-[140px] pointer-events-none"
         aria-hidden="true"
-      />
-      <div
-        className="absolute bottom-0 left-10 w-[420px] h-[420px] rounded-full bg-[#0972D3]/18 blur-[140px] pointer-events-none"
-        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top_right,#ff990017,transparent_55%),radial-gradient(ellipse_at_bottom_left,#0972d326,transparent_55%)]"
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -47,13 +42,7 @@ export function RegistrationSection() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Left: Benefits & Requirements */}
-          <motion.div
-            initial={false}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="lg:col-span-7 rounded-3xl bg-[#071426]/90 border border-white/10 p-6 sm:p-8 space-y-8"
-          >
+          <div className="lg:col-span-7 rounded-3xl bg-[#071426]/90 border border-white/10 p-6 sm:p-8 space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Benefits */}
               <div className="space-y-4">
@@ -106,16 +95,10 @@ export function RegistrationSection() {
                 </p>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Right: Direct Registration CTA + Functional QR Code */}
-          <motion.div
-            initial={false}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="lg:col-span-5 rounded-3xl bg-[#071426]/95 border border-[#0972D3]/35 p-6 sm:p-8 flex flex-col items-center justify-between text-center space-y-6 shadow-[0_0_50px_rgba(9,114,211,0.14)]"
-          >
+          <div className="lg:col-span-5 rounded-3xl bg-[#071426]/95 border border-[#0972D3]/35 p-6 sm:p-8 flex flex-col items-center justify-between text-center space-y-6 shadow-[0_0_50px_rgba(9,114,211,0.14)]">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#00CFFF]">
                 <QrCode className="w-4 h-4" />
@@ -147,7 +130,7 @@ export function RegistrationSection() {
               <span>{t.registration.ctaButton}</span>
               <ArrowUpRight className="w-5 h-5" />
             </a>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

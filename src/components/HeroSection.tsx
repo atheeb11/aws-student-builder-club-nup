@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown, MapPin } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { REGISTRATION_URL } from "@/lib/constants";
@@ -13,32 +12,19 @@ export function HeroSection() {
   return (
     <section
       id="home"
-      className="relative min-h-screen pt-24 pb-16 flex flex-col justify-center overflow-hidden bg-gradient-to-b from-[#071426] via-[#071426] to-[#030B17]"
+      className="relative min-h-svh pt-24 pb-12 lg:pb-16 flex flex-col justify-center overflow-hidden bg-gradient-to-b from-[#071426] via-[#071426] to-[#030B17]"
     >
-      {/* Atmospheric Lighting & Grid */}
+      {/* Static gradients avoid large off-screen blur surfaces while scrolling. */}
       <div className="absolute inset-0 bg-aws-grid opacity-70 pointer-events-none" />
       <div
-        className="absolute -top-40 -left-40 w-[560px] h-[560px] rounded-full bg-[#0972D3]/20 blur-[140px] pointer-events-none"
         aria-hidden="true"
-      />
-      <div
-        className="absolute top-1/4 right-0 w-[520px] h-[520px] rounded-full bg-[#FF9900]/12 blur-[150px] pointer-events-none"
-        aria-hidden="true"
-      />
-      <div
-        className="absolute bottom-0 left-1/3 w-[440px] h-[440px] rounded-full bg-[#00CFFF]/10 blur-[140px] pointer-events-none"
-        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top_left,#0972d329,transparent_60%),radial-gradient(ellipse_at_90%_50%,#ff990012,transparent_60%),radial-gradient(ellipse_at_bottom,#00cfff12,transparent_60%)]"
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-center">
           {/* Left Column: Clean Enterprise Typography */}
-          <motion.div
-            initial={false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: "easeOut" }}
-            className="lg:col-span-6 space-y-6"
-          >
+          <div className="lg:col-span-6 space-y-5 sm:space-y-6">
             <div className="inline-flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center border-l-2 border-[#FF9900] pl-3 text-xs font-semibold tracking-[0.14em] text-white uppercase">
                 {t.hero.eyebrow}
@@ -82,15 +68,10 @@ export function HeroSection() {
                 <span>{t.hero.secondaryCta}</span>
               </a>
             </div>
-          </motion.div>
+          </div>
 
           {/* Right Column: 3D Cloud Visualization + Floating AWS Emblem */}
-          <motion.div
-            initial={false}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, delay: 0.15, ease: "easeOut" }}
-            className="lg:col-span-6 relative"
-          >
+          <div className="lg:col-span-6 relative">
             <div className="relative">
               <HeroCloudCanvas />
               {/* Subtle floating AWS wordmark badge centered with the 3D cloud */}
@@ -98,24 +79,19 @@ export function HeroSection() {
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
                 aria-hidden="true"
               >
-                <div className="-mt-10 px-4 py-1.5 rounded-full bg-[#071426]/45 backdrop-blur-xs border border-white/15 shadow-[0_0_30px_rgba(0,207,255,0.22)]">
+                <div className="-mt-6 lg:-mt-10 px-4 py-1.5 rounded-full bg-[#071426]/80 lg:backdrop-blur-xs border border-white/15 shadow-[0_0_30px_rgba(0,207,255,0.22)]">
                   <span className="text-xl sm:text-2xl font-black tracking-tight text-white">
                     aws
                   </span>
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
 
       {/* Scroll Indicator */}
-      <motion.div
-        initial={false}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.1, duration: 0.6 }}
-        className="relative z-10 mt-8 flex justify-center"
-      >
+      <div className="relative z-10 mt-2 lg:mt-8 flex justify-center">
         <a
           href="#about"
           className="inline-flex flex-col items-center gap-1.5 text-xs font-medium tracking-wider uppercase text-[#B6C2D1] hover:text-[#FF9900] transition-colors"
@@ -125,7 +101,7 @@ export function HeroSection() {
             <ChevronDown className="w-5 h-5 text-[#FF9900]" />
           </span>
         </a>
-      </motion.div>
+      </div>
     </section>
   );
 }

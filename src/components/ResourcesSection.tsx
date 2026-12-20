@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import { BookOpen, Compass, ExternalLink, Search } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
@@ -134,7 +133,7 @@ export function ResourcesSection() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.resources.searchPlaceholder}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#030B17] border border-white/15 text-sm text-white placeholder:text-[#B6C2D1]/85 focus:outline-none focus:border-[#00CFFF]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#030B17] border border-white/15 text-base md:text-sm text-white placeholder:text-[#B6C2D1]/85 focus:outline-none focus:border-[#00CFFF]"
               />
             </div>
             <select
@@ -145,7 +144,7 @@ export function ResourcesSection() {
                 )
               }
               aria-label={language === "id" ? "Pilih tingkat" : "Filter by level"}
-              className="px-4 py-2.5 rounded-xl bg-[#030B17] border border-white/15 text-sm text-white focus:outline-none focus:border-[#00CFFF]"
+              className="px-4 py-2.5 rounded-xl bg-[#030B17] border border-white/15 text-base md:text-sm text-white focus:outline-none focus:border-[#00CFFF]"
             >
               <option value="All">{t.resources.allLevels}</option>
               <option value="Beginner">{t.programs.levels.Beginner}</option>
@@ -160,18 +159,13 @@ export function ResourcesSection() {
           {!filteredResources.length && <p className="col-span-full py-4 text-[#B6C2D1]" role="status">
             {language === "id" ? "Tidak ada hasil. Coba kata kunci atau tingkat lain." : "No matches. Try a different topic or level."}
           </p>}
-          {filteredResources.map((res, idx) => (
-            <motion.a
+          {filteredResources.map(res => (
+            <a
               key={res.id}
               href={res.url}
               target="_blank"
               rel="noopener noreferrer"
-              initial={false}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: idx * 0.05 }}
-              whileHover={{ y: -4 }}
-              className="group p-6 rounded-2xl bg-[#030B17]/90 border border-white/10 hover:border-[#FF9900]/50 flex flex-col justify-between gap-5 transition-all"
+              className="group p-6 rounded-2xl bg-[#030B17]/90 border border-white/10 hover:border-[#FF9900]/50 flex flex-col justify-between gap-5 transition motion-safe:hover:-translate-y-1"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -197,7 +191,7 @@ export function ResourcesSection() {
                 <span>{t.resources.visitPlatform}</span>
                 <ExternalLink className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </div>
-            </motion.a>
+            </a>
           ))}
         </div>
 

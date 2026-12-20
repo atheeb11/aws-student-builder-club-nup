@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Clock, Layers, X } from "lucide-react";
 import { SiteDialog } from "./SiteDialog";
 import { useLanguage } from "@/context/LanguageContext";
@@ -104,15 +103,10 @@ export function ProgramsSection() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.programs.map((program, idx) => (
-            <motion.article
+          {data.programs.map(program => (
+            <article
               key={program.id}
-              initial={false}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.45, delay: idx * 0.06 }}
-              whileHover={{ y: -6 }}
-              className="group relative rounded-2xl bg-[#030B17]/90 border border-white/10 hover:border-white/25 p-6 flex flex-col justify-between transition-all duration-300 shadow-[0_12px_36px_rgba(0,0,0,0.35)]"
+              className="group relative rounded-2xl bg-[#030B17]/90 border border-white/10 hover:border-white/25 p-6 flex flex-col justify-between transition duration-300 motion-safe:hover:-translate-y-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.35)]"
             >
               {/* Top Accent Glow */}
               <div
@@ -168,7 +162,7 @@ export function ProgramsSection() {
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </button>
               </div>
-            </motion.article>
+            </article>
           ))}
         </div>
       </div>
