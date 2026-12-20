@@ -3,12 +3,13 @@
 import {KIT_URL} from "@/lib/constants";
 import {streetLine,areaLine,cityLine,type KitData} from "@/lib/kit";
 import {useState} from "react";
-import {ArrowUpRight,Check,Copy,Package,Settings2} from "lucide-react";
+import {ArrowUpRight,Check,Copy,Mail,Package,Settings2} from "lucide-react";
 import {formatJakartaDate,useEnterprise} from "@/context/EnterpriseContext";
-import type {CommitteeAccount,EnterpriseState} from "@/types/enterprise";
-import {isPresident,permits} from "@/lib/permissions";
+import type {ClubMemberRecord,CommitteeAccount,EnterpriseState} from "@/types/enterprise";
+import {isPresident,kitReady,permits} from "@/lib/permissions";
+import {universityEmail} from "@/lib/signIn";
 import {Initials} from "./PortalUI";
-import {data,Field,Find,human,Panel,Popup,SaveButton,StateLabel,StatusFilters,useSave} from "./WorkspaceUI";
+import {data,Field,Find,human,Panel,Popup,ResendLink,SaveButton,StateLabel,StatusFilters,useSave} from "./WorkspaceUI";
 
 type Row=NonNullable<EnterpriseState["kitRoster"]>[number];
 const actions={invite:"Invite member",collect:"Confirm pickup",undo:"Correct status",stock:"Adjust stock",form:"Registration form",details:"Distribution record"};
@@ -20,6 +21,7 @@ export function BuilderKitModule({account:a}:{account:CommitteeAccount}){
  const [query,setQuery]=useState("");
  const [filter,setFilter]=useState("all");
  const [dialog,show]=useState<{action:Choice;row?:Row}|null>(null);
+ const [recipient,resend]=useState<ClubMemberRecord|null>(null);
  const [copied,setCopied]=useState("");
  const row=dialog?.row;
  const mode=dialog?.action;
@@ -31,6 +33,15 @@ export function BuilderKitModule({account:a}:{account:CommitteeAccount}){
  const open=(action:Choice,row?:Row)=>{save.clear();setCopied("");show({action,row});};
  const destination=row?.builderKitStatus==="collected"&&record?.registeredAt?"registered":row?.builderKitStatus==="registered"?"invited":"eligible";
  const close=()=>{show(null);save.clear();};
+ function resendButton(entry:Row){
+  if(!isPresident(a)||entry.builderKitStatus!=="invited")return null;
+  const member=state.members.find(m=>m.id===entry.id);
+  if(!member||!kitReady(member)||member.builderKitStatus!=="invited"||!universityEmail(member.email))return null;
+  return <button type="button" className="club-link ws-kit-resend" aria-haspopup="dialog"
+   title={"Resend kit registration link to "+member.fullName} onClick={()=>{close();resend(member)}}>
+   <Mail size={16} aria-hidden="true"/>Resend email
+  </button>;
+ }
 
  return <div className="club-directory">
   <div className="ws-stock club-panel">
@@ -39,7 +50,7 @@ export function BuilderKitModule({account:a}:{account:CommitteeAccount}){
    <div><div><small>Collected</small><b>{roster.filter(r=>r.builderKitStatus==="collected").length}</b></div></div>
    <div className="club-actions">{manage&&<button type="button" className="club-btn" onClick={()=>open("stock")}>Adjust stock</button>}{isPresident(a)&&<button className="club-btn" onClick={()=>open("form")}><Settings2 size={15}/>Registration form</button>}</div>
   </div>
-  <p className="text-sm">New approvals automatically receive a kit invitation by university email. Use Invite for members approved earlier.</p>
+  <p className="text-sm">The club emails a kit invitation when a member is approved. {isPresident(a)?"Use Invite for eligible members and Resend email for those still marked Invited.":"Use Invite for members approved earlier."}</p>
   {!stock&&<p className="club-note">Pickup is paused until stock is available. Invitations and registration remain open.</p>}
   <StatusFilters label="Kit status" value={filter} onChange={value=>{setFilter(value);setLimit(15)}}
    options={["all","eligible","invited","registered","collected"].map(value=>({
@@ -47,7 +58,7 @@ export function BuilderKitModule({account:a}:{account:CommitteeAccount}){
    }))}/>
   <div className="club-directory-tools"><Find value={query} onChange={value=>{setQuery(value);setLimit(15)}} label="Search name or number"/>{save.refresh}</div>
   {!dialog&&save.feedback}
-  <Panel title="Kit distribution" end={<small>{Math.min(visible.length,limit)} of {visible.length} members</small>}>
+  <Panel title="Kit distribution" end={<small>{Math.min(visible.length,limit)} of {visible.length} {visible.length===1?"member":"members"}</small>}>
    <div className="ws-kitrow ws-heading"><span>Member</span><span>Registration</span><span>Status</span><span>Next step</span></div>
    {visible.slice(0,limit).map(m=>{
     const status=m.builderKitStatus;
@@ -59,6 +70,7 @@ export function BuilderKitModule({account:a}:{account:CommitteeAccount}){
      <code>{m.registrationNumber}</code><StateLabel value={status}/>
      <div className="club-actions">
       {invite&&<button className="club-link" onClick={()=>open("invite",m)}>Invite</button>}
+      {resendButton(m)}
       {collect&&<button className="club-link" disabled={!stock} onClick={()=>open("collect",m)}>Verify pickup</button>}
       <button className="club-btn" onClick={()=>open("details",m)} aria-label={"Details for "+m.fullName}>Details</button>
      </div>
@@ -67,12 +79,14 @@ export function BuilderKitModule({account:a}:{account:CommitteeAccount}){
    {visible.length>limit&&<button type="button" className="club-link ws-more" onClick={()=>setLimit(n=>n+15)}>Show more members</button>}
    {!visible.length&&<p className="club-empty">{roster.length?"No matching members.":"Only active members with approved student IDs appear here."}</p>}
   </Panel>
+  {recipient&&<ResendLink kind="kit" recipient={recipient} close={()=>resend(null)}/>}
   {mode&&<Popup title={actions[mode]} close={close} busy={save.saving}>
    {row&&<div className="ws-snapshot"><b>{row.fullName}</b><code>{row.registrationNumber}</code><StateLabel value={row.builderKitStatus}/></div>}
    {mode==="details"&&row?<>{record?.invitedAt&&<p>Invited · {formatJakartaDate(record.invitedAt)}</p>}{record?.registeredAt&&<p>Registered · {formatJakartaDate(record.registeredAt)}</p>}
     {record?.collectedAt&&<p>Collected · {formatJakartaDate(record.collectedAt)} · {state.committee.find(x=>x.id===record.verifiedBy)?.fullName}</p>}
     {["registered","collected"].includes(row.builderKitStatus)&&(manage||permits(a,"builder_kit","edit"))&&<SubmittedKit key={row.id} memberId={row.id} president={isPresident(a)}/>}
     {row.builderKitStatus==="invited"&&<><p>Waiting for the member to register in their portal.</p>
+     {resendButton(row)}
      <button className="club-btn" onClick={async()=>{const url=location.origin+KIT_URL;try{await navigator.clipboard.writeText(url);setCopied("Copied")}catch{setCopied(url)}}}>{copied==="Copied"?<Check size={16}/>:<Copy size={16}/>}{copied||"Copy kit form link"}</button></>}
     {row.builderKitStatus==="registered"&&<p>Check the student’s registration number at pickup. A different officer must verify their collection.</p>}
     {row.builderKitStatus==="collected"&&!record?.collectedAt&&<p>Earlier collection. No verification time was recorded.</p>}

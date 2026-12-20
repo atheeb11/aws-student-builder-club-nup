@@ -496,12 +496,14 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
 .ws-stock b{display:block;margin-top:3px;font-size:clamp(18px,1.6vw,25px);font-weight:640;letter-spacing:-.035em;overflow-wrap:anywhere}
 .ws-stock>.club-actions{gap:8px;justify-content:flex-end}
 .ws-stock>.club-actions:empty{display:none}
-.ws-kitrow{display:grid;gap:12px;align-items:center;grid-template-columns:minmax(148px,1.45fr) minmax(170px,1fr) minmax(92px,.52fr) 176px;min-height:66px;padding-block:13px}
+.ws-kitrow{display:grid;gap:12px;align-items:center;grid-template-columns:minmax(148px,1.45fr) minmax(170px,1fr) minmax(92px,.52fr) 190px;min-height:66px;padding-block:13px}
 .ws-kitrow.ws-heading{background:var(--hover);color:var(--muted);font-size:12px;font-weight:550;min-height:0;padding-block:10px}
 .ws-heading span:last-child{text-align:right}
 .ws-kitrow code{overflow-wrap:anywhere}
 .ws-kitrow .club-person strong{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
 .ws-kitrow .club-actions{min-width:0;justify-content:flex-end;gap:14px}
+.ws-kit-resend{min-height:44px;border-radius:6px}
+.ws-kit-resend:hover{text-decoration:underline;text-underline-offset:3px}
 .ws-kitrow .club-btn{min-height:32px;font-size:12px;padding:6px 11px}
 .club-status[data-status=neutral]{color:var(--muted)}
 .club-status[data-status=info]{color:var(--blue)}
@@ -535,7 +537,7 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
 .ws-perms input{accent-color:#1e669b;width:16px;height:16px;cursor:pointer}
 .ws-perms label:has(:checked){color:var(--ink)}
 @media(max-width:1110px){
- .ws-kitrow{grid-template-columns:minmax(145px,1fr) 170px 97px 166px;gap:8px;padding-inline:14px}
+ .ws-kitrow{grid-template-columns:minmax(135px,1fr) 170px 95px 186px;gap:8px;padding-inline:14px}
  .ws-stock>div{padding:16px}
  .ws-kitrow .club-person .club-initials{display:none}
 }

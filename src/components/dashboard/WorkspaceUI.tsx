@@ -1,7 +1,8 @@
 "use client";
 
 import {useLayoutEffect,useRef,useState,type ReactNode} from "react";
-import {RefreshCw, Search, X} from "lucide-react";
+import {Mail, RefreshCw, Search, X} from "lucide-react";
+import type {ClubMemberRecord,CommitteeAccount} from "@/types/enterprise";
 import {useEnterprise} from "@/context/EnterpriseContext";
 
 export const human=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1).replaceAll("_"," ");
@@ -39,6 +40,37 @@ export function Popup({title,close,busy,children}:{title:string;close:()=>void;b
   <div className="ws-form">{children}</div>
  </dialog>;
 }
+type ResendProps=({kind:"kit";recipient:Pick<ClubMemberRecord,"id"|"fullName"|"email"|"registrationNumber">}
+ |{kind:"committee";recipient:Pick<CommitteeAccount,"id"|"fullName"|"email">})&{close:()=>void};
+export function ResendLink({kind,recipient,close}:ResendProps){
+ const save=useSave();
+ const [queued,setQueued]=useState(false);
+ const title=kind==="kit"?(queued?"Kit email queued":"Resend kit registration link?"):
+  (queued?"Dashboard email queued":"Resend dashboard link?");
+ async function send(){
+  const target={id:recipient.id,expectedEmail:recipient.email};
+  const body=kind==="kit"?{...target,op:"kit.resend",previous:"invited",expectedNumber:recipient.registrationNumber}:
+   {...target,op:"access.resend"};
+  if(await save.run(body,"The club’s email service will retry automatically if delivery is delayed."))setQueued(true);
+ }
+ return <Popup title={title} busy={save.saving} close={close}>
+  <div className="ws-snapshot">
+   <b>{recipient.fullName}</b>
+   {kind==="kit"&&<code>{recipient.registrationNumber}</code>}
+   <small>{recipient.email}</small>
+  </div>
+  {!queued&&<p>{kind==="kit"?"The club will email the AWS Builder Kit registration link to this university address. The original invitation stays valid.":
+   "The club will send the dashboard link to this university address. The officer’s permissions will stay the same."}</p>}
+  {save.feedback}
+  <div className="club-actions">
+   {!queued&&<button type="button" className="club-btn primary" disabled={save.saving} onClick={send}>
+    <Mail size={16} aria-hidden="true"/>{save.saving?"Queuing…":"Send email"}
+   </button>}
+   <button type="button" className="club-btn" disabled={save.saving} onClick={close}>{queued?"Done":"Cancel"}</button>
+  </div>
+ </Popup>;
+}
+
 export function Find({value,onChange,label}:{value:string;onChange:(value:string)=>void;label:string}){
  return <label><Search size={16}/><input type="search" placeholder={label} aria-label={label} value={value} onChange={e=>onChange(e.target.value)}/></label>;
 }

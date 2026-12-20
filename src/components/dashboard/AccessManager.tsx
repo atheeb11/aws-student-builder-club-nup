@@ -7,7 +7,7 @@ import {useEnterprise} from "@/context/EnterpriseContext";
 import {buildDefaultPermissions} from "@/data/committeeSeed";
 import {available,changeGrant,isPresident,modules,permits,rights,type Action} from "@/lib/permissions";
 import type {AccountStatus,CommitteeAccount} from "@/types/enterprise";
-import {human,Find,Panel,Popup,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
+import {human,Find,Panel,Popup,ResendLink,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
 
 function Edit({initial,roles,finish}:{initial:CommitteeAccount;roles:boolean;finish:(message?:string)=>void}){
  const save=useSave();
@@ -58,25 +58,6 @@ function Edit({initial,roles,finish}:{initial:CommitteeAccount;roles:boolean;fin
   </form>}
  </Popup>;
 }
-function ResendLink({officer,close}:{officer:CommitteeAccount;close:()=>void}){
- const save=useSave();
- const [queued,setQueued]=useState(false);
- async function send(){
-  if(await save.run({op:"access.resend",id:officer.id,expectedEmail:officer.email},
-   "The club’s email service will retry automatically if delivery is delayed."))setQueued(true);
- }
- return <Popup title={queued?"Dashboard email queued":"Resend dashboard link?"} busy={save.saving} close={close}>
-  <div className="ws-snapshot"><b>{officer.fullName}</b><small>{officer.email}</small></div>
-  {!queued&&<p>The club will send the dashboard link to this university address. The officer’s permissions will stay the same.</p>}
-  {save.feedback}
-  <div className="club-actions">
-   {!queued&&<button type="button" className="club-btn primary" disabled={save.saving} onClick={send}>
-    <Mail size={16} aria-hidden="true"/>{save.saving?"Queuing…":"Send email"}
-   </button>}
-   <button type="button" className="club-btn" disabled={save.saving} onClick={close}>{queued?"Done":"Cancel"}</button>
-  </div>
- </Popup>;
-}
 
 export function AccessManager({roles}:{roles:boolean}){
  const {state,activeAccount}=useEnterprise();
@@ -108,6 +89,6 @@ export function AccessManager({roles}:{roles:boolean}){
    {!people.length&&<p className="club-empty">No matching officers.</p>}
   </Panel>
   {active&&<Edit initial={active} roles={roles} finish={message=>{edit(null);tell(message||"")}}/>}
-  {recipient&&<ResendLink officer={recipient} close={()=>resend(null)}/>}
+  {recipient&&<ResendLink kind="committee" recipient={recipient} close={()=>resend(null)}/>}
  </div>;
 }
