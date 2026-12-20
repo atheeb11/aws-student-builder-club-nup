@@ -2,7 +2,7 @@
 
 import { publicLink } from "@/lib/publicRoutes";
 import React, { useState, useEffect, useRef } from "react";
-import Image from "next/image";
+import { ClubWordmark } from "./ClubWordmark";
 import { Menu, X, Globe, ArrowUpRight, LogIn } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { REGISTRATION_URL } from "@/lib/constants";
@@ -96,30 +96,13 @@ export function Navbar({ teamPage = false }: { teamPage?: boolean }) {
       }`}
     >
       <div className="max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-2">
-        {/* Left: Original Logo + Brand */}
         <a
           href={publicLink("home", teamPage)}
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2 min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9900] rounded-lg"
+          className="flex min-h-11 items-center text-white rounded focus-visible:ring-2 focus-visible:ring-[#FF9900]"
+          aria-label={`AWS ${t.nav.brandTitle}, ${t.nav.university}`}
         >
-          <div className="relative size-9 sm:size-10 shrink-0 overflow-hidden rounded-lg bg-white">
-            <Image
-              src="/images/aws-sbc-logo.png"
-              alt="AWS Student Builder Club Nusa Putra University Logo"
-              fill
-              sizes="44px"
-              priority
-              className="object-contain drop-shadow-[0_0_8px_rgba(255,255,255,0.18)] transition-transform duration-300 group-hover:scale-105"
-            />
-          </div>
-          <div className="leading-tight">
-            <div className="text-[13px] min-[360px]:text-sm sm:text-base font-bold tracking-tight text-white group-hover:text-[#FF9900] transition-colors">
-              {t.nav.brandTitle}
-            </div>
-            <div className="text-[11px] sm:text-xs font-medium text-[#B6C2D1] tracking-wide">
-              {t.nav.university}
-            </div>
-          </div>
+          <ClubWordmark university={t.nav.university} />
         </a>
 
         {/* Center Navigation */}

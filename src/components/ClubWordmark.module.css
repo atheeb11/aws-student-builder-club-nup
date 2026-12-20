@@ -1,0 +1,52 @@
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: .67em;
+  font-family: var(--font-inter), Arial, sans-serif;
+  font-size: var(--wordmark-size, clamp(13px, 3.9vw, 16px));
+  line-height: 1.2;
+  white-space: nowrap;
+  color: inherit;
+  print-color-adjust: exact;
+}
+
+/* Use the emblem from the original transparent club artwork. Its small
+   lettering is set as live text beside it so it stays readable on phones. */
+.crest {
+  flex: none;
+  position: relative;
+  width: 3.36em;
+  aspect-ratio: 460 / 336;
+  background: linear-gradient(currentColor 24%, #ff9900 24%);
+  mask: url("/images/aws-sbc-logo.png") 51% 17.5% / 113% auto no-repeat;
+}
+.crest::after {
+  content: "";
+  position: absolute;
+  inset: 43% 11% 0;
+  background: currentColor;
+  clip-path: polygon(0 100%, 0 58%, 20% 0, 80% 0, 100% 60%, 100% 100%);
+}
+.name {
+  padding-inline-start: .67em;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 23%, transparent);
+  font-weight: 700;
+  letter-spacing: -.032em;
+}
+.name > span {
+  display: block;
+  margin-top: .24em;
+  color: color-mix(in srgb, currentColor 80%, transparent);
+  font-size: max(10.5px, .78em);
+  letter-spacing: .008em;
+  font-weight: 490;
+}
+@media (max-width: 359px) {
+  .wordmark { gap: .52em; }
+  .name { padding-inline-start: .52em; }
+}
+@media (forced-colors: active) {
+  .crest { mask: none; width: auto; aspect-ratio: auto; }
+  .crest::after { content: "AWS"; position: static; clip-path: none; }
+}
