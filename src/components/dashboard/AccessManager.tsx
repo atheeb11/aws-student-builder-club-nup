@@ -1,0 +1,76 @@
+"use client";
+
+import {useState} from "react";
+import {ChevronRight,LockKeyhole,RotateCcw} from "lucide-react";
+import {useEnterprise} from "@/context/EnterpriseContext";
+import {buildDefaultPermissions} from "@/data/committeeSeed";
+import {available,changeGrant,isPresident,modules,permits,rights,type Action} from "@/lib/permissions";
+import type {AccountStatus,CommitteeAccount} from "@/types/enterprise";
+import {human,Find,Panel,Popup,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
+
+function Edit({initial,roles,finish}:{initial:CommitteeAccount;roles:boolean;finish:(message?:string)=>void}){
+ const save=useSave();
+ const [email,setEmail]=useState(initial.email||"");
+ const [status,setStatus]=useState(initial.status);
+ const [permissions,setAccess]=useState(initial.permissions);
+ const [confirm,review]=useState(false);
+ const draft={...initial,permissions,status:"active" as const};
+ const before={...initial,status:"active" as const};
+ const edits=modules.flatMap(m=>Object.keys(rights[m]![1]).flatMap(k=>{
+  const action=k as Action;
+  const enabled=permits(draft,m,action);
+  return enabled===permits(before,m,action)?[]:[(enabled?"Allow":"Remove")+" · "+rights[m]![0]+" · "+rights[m]![1][action]];
+ }));
+ if((initial.email||"")!==email.trim().toLowerCase())edits.unshift("Login email · "+(email.trim()||"Unassigned"));
+ if(status!==initial.status)edits.unshift("Status · "+human(initial.status)+" → "+human(status));
+ return <Popup title={confirm?"Review access changes":roles?"Edit permissions":"Account settings"} busy={save.saving} close={()=>finish()}>
+  <div className="ws-snapshot"><b>{initial.fullName}</b><small>{initial.position} · {initial.id}</small></div>
+  {confirm?<form onSubmit={async e=>{
+   e.preventDefault();
+   if(await save.run({op:"access",id:initial.id,email,status,permissions}))finish("Access saved for "+initial.fullName+".");
+  }}>
+   <ul className="ws-list">{edits.map(item=><li key={item}>{item}</li>)}</ul>
+   <p>{status==="active"?"The account will use these permissions for university email sign-in.":"Committee access stays disabled while this account is inactive."}</p>
+   {save.feedback}
+   <div className="club-actions"><SaveButton text="Confirm and save" busy={save.saving}/><button type="button" disabled={save.saving} className="club-btn" onClick={()=>review(false)}>Back</button></div>
+  </form>:<form onSubmit={e=>{e.preventDefault();review(true)}}>
+   {roles?<><div className="ws-between"><small>Related permissions are selected together. Changes apply to this officer only.</small><button className="club-link" type="button" onClick={()=>{
+    const defaults=buildDefaultPermissions(initial.accessLevel);
+    const updated={...initial.permissions};
+    for(const m of modules)updated[m]=[...(defaults[m]||[]).filter(k=>available(initial,m,k)),...(initial.permissions[m]||[]).filter(k=>!available(initial,m,k))];
+    setAccess(updated);
+   }}><RotateCcw size={14}/>Role defaults</button></div>
+   <div className="ws-perms">{modules.map(m=><fieldset key={m}><legend>{rights[m]![0]}</legend><div>
+    {(Object.keys(rights[m]![1]) as Action[]).filter(k=>available(initial,m,k)).map(k=><label key={k}><input type="checkbox" checked={permits(draft,m,k)} onChange={e=>setAccess(changeGrant(permissions,m,k,e.target.checked))}/>{rights[m]![1][k]}</label>)}
+   </div></fieldset>)}</div></>:<>
+    <label>University email<input type="email" required={status==="active"} maxLength={104} autoComplete="off" placeholder="name@nusaputra.ac.id" value={email} onChange={e=>setEmail(e.target.value)}/></label>
+    <label>Account status<select value={status} onChange={e=>setStatus(e.target.value as AccountStatus)}>{["pending_activation","active","suspended","archived"].map(k=><option key={k} value={k}>{human(k)}</option>)}</select></label>
+    <small>Activation gives the holder of this address access to the committee dashboard. Verify the email before activating. No invitation email is sent.</small>
+   </>}
+   <div className="ws-between"><small>{edits.length} changes</small><button className="club-btn primary" type="submit" disabled={!edits.length}>Review changes</button></div>
+  </form>}
+ </Popup>;
+}
+export function AccessManager({roles}:{roles:boolean}){
+ const {state}=useEnterprise();
+ const save=useSave();
+ const [query,setQuery]=useState("");
+ const [active,edit]=useState<CommitteeAccount|null>(null);
+ const [notice,tell]=useState("");
+ const people=state.committee.filter(c=>[c.fullName,c.position,c.teamName,c.id,c.email].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ return <div className="club-directory">
+  <div className="club-directory-tools"><Find value={query} onChange={setQuery} label="Search name, email or role"/>{save.refresh}</div>
+  {notice&&<p className="club-note" role="status">{notice}</p>}{save.feedback}
+  <Panel title={roles?"Access by officer":"Committee sign-in"} end={<small>{state.committee.filter(c=>c.status==="active").length} active accounts</small>}>
+   {people.map(c=><div key={c.id} className="ws-row ws-person">
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img alt="" src={c.portraitUrl} width="40" height="40"/>
+    <div className="ws-title"><strong>{c.fullName}</strong><small>{roles?c.position:c.email||"No email assigned"}</small></div>
+    <StateLabel value={c.status}/>
+    {isPresident(c)?<span className="ws-locked"><LockKeyhole size={14}/>President</span>:<button className="club-btn" onClick={()=>{edit(c);tell("");save.clear()}}>{roles?"Permissions":"Edit account"}<ChevronRight size={14}/></button>}
+   </div>)}
+   {!people.length&&<p className="club-empty">No matching officers.</p>}
+  </Panel>
+  {active&&<Edit initial={active} roles={roles} finish={message=>{edit(null);tell(message||"")}}/>}
+ </div>;
+}
