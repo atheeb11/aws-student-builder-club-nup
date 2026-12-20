@@ -1,3 +1,4 @@
+import { CLUB_EMAIL } from "@/lib/constants";
 import { ClubDataState } from "@/types/club";
 
 export const DEFAULT_CLUB_DATA: ClubDataState = {
@@ -48,12 +49,12 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Dasar-Dasar AWS Cloud",
       },
       shortDescription: {
-        en: "Master core AWS global infrastructure, IAM security, compute, storage, and networking foundations.",
-        id: "Kuasai infrastruktur global AWS, keamanan IAM, komputasi, penyimpanan, dan fondasi jaringan.",
+        en: "Launch a web server, store files in Amazon S3 and manage access to your first AWS project.",
+        id: "Jalankan server web, simpan berkas di Amazon S3, dan atur akses ke proyek AWS pertamamu.",
       },
       fullDescription: {
-        en: "Designed for students taking their first step into cloud computing. You will learn how AWS Regions and Availability Zones operate, configure secure IAM policies, launch EC2 compute instances, store assets on Amazon S3, and prepare for AWS Certified Cloud Practitioner.",
-        id: "Dirancang untuk mahasiswa yang baru memulai perjalanan komputasi awan. Anda akan mempelajari cara kerja Region dan Availability Zone AWS, mengatur kebijakan IAM yang aman, menjalankan EC2, menyimpan data di Amazon S3, serta persiapan AWS Certified Cloud Practitioner.",
+        en: "Start with a simple website. Choose a region, launch an EC2 instance and use IAM to control who can change the files. Review the costs of the resources you create.",
+        id: "Mulai dengan situs sederhana. Pilih region, jalankan instans EC2, dan gunakan IAM untuk mengatur siapa yang dapat mengubah berkas. Periksa biaya sumber daya yang kamu buat.",
       },
       difficulty: "Beginner",
       accentColor: "#FF9900",
@@ -71,22 +72,22 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
           "Membangun kesiapan menuju sertifikasi AWS Cloud Practitioner",
         ],
       },
-      duration: { en: "4-Week Guided Track", id: "Jalur Terpandu 4 Minggu" },
+      duration: { en: "4 weeks", id: "4 minggu" },
     },
     {
-      id: "prog-aiml",
-      slug: "artificial-intelligence-and-machine-learning",
+      id: "prog-data",
+      slug: "data-and-model-testing",
       title: {
-        en: "Artificial Intelligence and Machine Learning",
-        id: "Kecerdasan Buatan & Machine Learning",
+        en: "Working with Data on AWS",
+        id: "Pengolahan Data di AWS",
       },
       shortDescription: {
-        en: "Build generative AI assistants, computer vision pipelines, and ML models with Amazon Bedrock & SageMaker.",
-        id: "Bangun asisten AI generatif, pipeline computer vision, dan model ML dengan Amazon Bedrock & SageMaker.",
+        en: "Test a model on data it hasn’t seen before and investigate the predictions it gets wrong.",
+        id: "Uji model dengan data baru dan telusuri penyebab prediksi yang keliru.",
       },
       fullDescription: {
-        en: "Explore modern generative AI and applied machine learning on AWS. Students work hands-on with foundation models via Amazon Bedrock, build retrieval-augmented generation (RAG) workflows, and train custom ML models using Amazon SageMaker.",
-        id: "Jelajahi AI generatif modern dan machine learning terapan di AWS. Mahasiswa praktik langsung dengan foundation model melalui Amazon Bedrock, membangun alur RAG, dan melatih model ML kustom di Amazon SageMaker.",
+        en: "Use Amazon SageMaker to train a model on part of a dataset. Compare its predictions with the remaining records, inspect the errors and connect the model to a small web application.",
+        id: "Gunakan sebagian data untuk melatih model di Amazon SageMaker. Bandingkan hasil prediksinya dengan data yang tersisa, periksa kesalahannya, lalu hubungkan model ke aplikasi web sederhana.",
       },
       difficulty: "Intermediate",
       accentColor: "#8C4FFF",
@@ -100,17 +101,17 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       ],
       outcomes: {
         en: [
-          "Integrate foundation models into student web apps via Bedrock APIs",
-          "Design responsible AI prompts and document-aware RAG assistants",
-          "Train, evaluate, and host an ML inference endpoint",
+          "Separate training data from test data",
+          "Compare predictions with known results",
+          "Connect a web application to a model endpoint",
         ],
         id: [
-          "Mengintegrasikan foundation model ke aplikasi web mahasiswa melalui API Bedrock",
-          "Merancang prompt AI yang bertanggung jawab dan asisten RAG berbasis dokumen",
-          "Melatih, mengevaluasi, dan meng-host endpoint inferensi ML",
+          "Memisahkan data latih dan data uji",
+          "Membandingkan prediksi dengan hasil yang diketahui",
+          "Menghubungkan aplikasi web ke endpoint model",
         ],
       },
-      duration: { en: "6-Week Applied AI Lab", id: "Lab AI Terapan 6 Minggu" },
+      duration: { en: "6 weeks", id: "6 minggu" },
     },
     {
       id: "prog-serverless",
@@ -120,12 +121,12 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Pengembangan Aplikasi Serverless",
       },
       shortDescription: {
-        en: "Architect event-driven backends that scale automatically using AWS Lambda, API Gateway, and DynamoDB.",
-        id: "Rancang backend berbasis event yang skalabel otomatis dengan AWS Lambda, API Gateway, dan DynamoDB.",
+        en: "Build a small API with AWS Lambda and save the results in DynamoDB.",
+        id: "Buat API sederhana dengan AWS Lambda dan simpan hasilnya di DynamoDB.",
       },
       fullDescription: {
-        en: "Eliminate server management and focus on shipping product features. Learn event-driven patterns, REST and WebSocket APIs with API Gateway, single-table design in Amazon DynamoDB, and asynchronous messaging with SQS and EventBridge.",
-        id: "Hilangkan beban pengelolaan server dan fokus pada pengembangan fitur produk. Pelajari pola event-driven, REST/WebSocket API dengan API Gateway, desain Amazon DynamoDB, serta antrean asinkron dengan SQS dan EventBridge.",
+        en: "Follow a request from API Gateway to a Lambda function, then store a record in DynamoDB. Use queues to handle work that can finish after the response is sent.",
+        id: "Ikuti alur permintaan dari API Gateway ke fungsi Lambda, lalu simpan data di DynamoDB. Gunakan antrean untuk pekerjaan yang bisa diproses setelah respons terkirim.",
       },
       difficulty: "Intermediate",
       accentColor: "#00CFFF",
@@ -149,7 +150,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
           "Mengotomatiskan deployment serverless menggunakan AWS SAM",
         ],
       },
-      duration: { en: "5-Week Builder Sprint", id: "Sprint Pembangun 5 Minggu" },
+      duration: { en: "5 weeks", id: "5 minggu" },
     },
     {
       id: "prog-security",
@@ -159,12 +160,12 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Keamanan Cloud & Jaringan",
       },
       shortDescription: {
-        en: "Design resilient VPC topologies, zero-trust access controls, encryption, and automated threat detection.",
-        id: "Rancang topologi VPC yang tangguh, kontrol akses zero-trust, enkripsi, dan deteksi ancaman otomatis.",
+        en: "Decide which parts of a web application need public access and which should stay private.",
+        id: "Tentukan bagian aplikasi web yang perlu diakses publik dan bagian yang harus tetap privat.",
       },
       fullDescription: {
-        en: "Security is job zero in the cloud. Dive deep into Amazon VPC subnets, route tables, security groups, AWS WAF, KMS encryption, and continuous compliance monitoring with Amazon GuardDuty and CloudTrail.",
-        id: "Keamanan adalah prioritas utama di cloud. Pelajari subnet Amazon VPC, tabel rute, security group, AWS WAF, enkripsi KMS, serta pemantauan kepatuhan berkelanjutan dengan Amazon GuardDuty dan CloudTrail.",
+        en: "Map the network behind a web application. Set up subnets and security groups, then review access logs in CloudTrail to see what changed.",
+        id: "Petakan jaringan aplikasi web. Siapkan subnet dan grup keamanan, lalu periksa log akses di CloudTrail untuk melihat perubahan yang terjadi.",
       },
       difficulty: "Intermediate",
       accentColor: "#0972D3",
@@ -188,7 +189,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
           "Mengaudit log aktivitas cloud dan menerapkan kebijakan least-privilege",
         ],
       },
-      duration: { en: "5-Week Security Track", id: "Jalur Keamanan 5 Minggu" },
+      duration: { en: "5 weeks", id: "5 minggu" },
     },
     {
       id: "prog-devops",
@@ -198,12 +199,12 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "DevOps & Infrastruktur Cloud",
       },
       shortDescription: {
-        en: "Automate infrastructure as code, container orchestration, and CI/CD pipelines at enterprise scale.",
-        id: "Otomatiskan Infrastructure as Code, orkestrasi kontainer, dan pipeline CI/CD berskala enterprise.",
+        en: "Package an application in Docker and automate its deployment to AWS.",
+        id: "Kemas aplikasi dengan Docker dan jalankan proses penerbitan ke AWS secara otomatis.",
       },
       fullDescription: {
-        en: "Bridge development and operations using modern cloud automation. Learn Docker containerization on Amazon ECS/EKS, Infrastructure as Code with AWS CDK and Terraform, and automated CI/CD pipelines with GitHub Actions and AWS CodePipeline.",
-        id: "Jembatani pengembangan dan operasional dengan otomatisasi cloud modern. Pelajari kontainerisasi Docker di Amazon ECS/EKS, Infrastructure as Code dengan AWS CDK dan Terraform, serta pipeline CI/CD otomatis.",
+        en: "Describe your infrastructure in code, deploy a container and run automated checks when a teammate pushes a change. Review logs to find out why a release failed.",
+        id: "Tulis konfigurasi infrastruktur dalam kode, jalankan kontainer, lalu uji perubahan kode dari rekan satu tim secara otomatis. Gunakan log untuk mencari penyebab kegagalan rilis.",
       },
       difficulty: "Advanced",
       accentColor: "#10B981",
@@ -227,22 +228,22 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
           "Menerapkan dasbor observabilitas dan peringatan otomatis",
         ],
       },
-      duration: { en: "6-Week Engineering Track", id: "Jalur Rekayasa 6 Minggu" },
+      duration: { en: "6 weeks", id: "6 minggu" },
     },
     {
       id: "prog-hackathons",
       slug: "hackathons-and-innovation-challenges",
       title: {
-        en: "Hackathons and Innovation Challenges",
-        id: "Hackathon & Tantangan Inovasi",
+        en: "Hackathons and Team Projects",
+        id: "Hackathon dan Proyek Tim",
       },
       shortDescription: {
-        en: "Collaborate in cross-faculty teams to prototype high-impact cloud solutions for real regional and global problems.",
-        id: "Berkolaborasi dalam tim lintas fakultas untuk merancang solusi cloud berdampak nyata bagi tantangan lokal dan global.",
+        en: "Pick a problem on campus, build a working prototype and present it with your team.",
+        id: "Pilih masalah di kampus, buat prototipe yang bisa dicoba, lalu presentasikan bersama tim.",
       },
       fullDescription: {
-        en: "Put your skills to the test in high-energy team sprints. From ideation and cloud architecture reviews to live pitching, students across engineering, design, and business faculties collaborate to solve sustainability, education, and local industry challenges.",
-        id: "Uji kemampuan Anda dalam sprint tim berenergi tinggi. Mulai dari ideasi, tinjauan arsitektur cloud, hingga presentasi langsung, mahasiswa lintas fakultas berkolaborasi menyelesaikan tantangan pendidikan, keberlanjutan, dan industri lokal.",
+        en: "Start by finding out who needs the project. Choose one feature you can build in a weekend, divide up the work and show how your prototype solves the problem.",
+        id: "Tentukan siapa yang membutuhkan proyekmu. Pilih satu fitur yang bisa dibuat dalam satu akhir pekan, bagi tugas, dan tunjukkan cara kerja prototipemu.",
       },
       difficulty: "Beginner",
       accentColor: "#FF9900",
@@ -265,7 +266,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
           "Mempresentasikan demo teknis dengan percaya diri",
         ],
       },
-      duration: { en: "Seasonal Campus Sprints", id: "Sprint Kampus Berkala" },
+      duration: { en: "Campus hackathons", id: "Hackathon kampus" },
     },
   ],
   events: [],
@@ -279,8 +280,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/1.jpg",
       bio: {
-        en: "Leading the AWS Student Builder Club at Nusa Putra University, empowering students to master cloud computing, AI, and collaborative software engineering.",
-        id: "Memimpin AWS Student Builder Club di Universitas Nusa Putra, memberdayakan mahasiswa untuk menguasai komputasi awan, AI, dan rekayasa perangkat lunak kolaboratif.",
+        en: "Leads the committee and works with student teams to plan AWS workshops and campus projects.",
+        id: "Memimpin pengurus dan bekerja sama dengan tim mahasiswa untuk merencanakan lokakarya AWS dan proyek kampus.",
       },
       featured: true,
       order: 1,
@@ -293,8 +294,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/2.jpg",
       bio: {
-        en: "Supporting club strategy, cross-division coordination, and student builder engagement at Nusa Putra University.",
-        id: "Mendukung strategi klub, koordinasi lintas divisi, dan keterlibatan mahasiswa pembangun di Universitas Nusa Putra.",
+        en: "Helps the divisions coordinate workshops and membership activities.",
+        id: "Membantu koordinasi lokakarya dan kegiatan anggota antardivisi.",
       },
       order: 2,
     },
@@ -306,7 +307,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/4.jpg",
       bio: {
-        en: "Managing club documentation, official correspondence, and operational records.",
+        en: "Keeps club records and handles official correspondence.",
         id: "Mengelola dokumentasi klub, korespondensi resmi, dan catatan operasional.",
       },
       order: 3,
@@ -319,7 +320,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/11.jpg",
       bio: {
-        en: "Overseeing club budgeting, financial transparency, and resource allocation for workshops and events.",
+        en: "Manages the club budget and tracks spending on workshops and events.",
         id: "Mengawasi anggaran klub, transparansi keuangan, dan alokasi sumber daya untuk lokakarya serta acara.",
       },
       order: 4,
@@ -332,7 +333,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/5.jpg",
       bio: {
-        en: "Designing cloud learning curricula, AWS hands-on labs, and technical mentorship sessions.",
+        en: "Plans AWS labs and helps members learn cloud fundamentals.",
         id: "Merancang kurikulum pembelajaran cloud, lab praktik AWS, dan sesi bimbingan teknis.",
       },
       order: 5,
@@ -345,7 +346,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/6.jpg",
       bio: {
-        en: "Facilitating AWS technical workshops and peer-to-peer cloud study jams.",
+        en: "Runs AWS workshops and study sessions with other students.",
         id: "Memfasilitasi lokakarya teknis AWS dan study jam cloud antar mahasiswa.",
       },
       order: 6,
@@ -358,8 +359,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/14.jpg",
       bio: {
-        en: "Supporting technical curriculum delivery and cloud skill-building pathways.",
-        id: "Mendukung penyampaian kurikulum teknis dan jalur peningkatan keterampilan cloud.",
+        en: "Helps students work through cloud exercises during study sessions.",
+        id: "Mendampingi mahasiswa saat mengerjakan latihan cloud dalam sesi belajar bersama.",
       },
       order: 7,
     },
@@ -371,7 +372,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/15.jpg",
       bio: {
-        en: "Contributing to cloud architecture labs, DevOps demos, and student technical guidance.",
+        en: "Helps students design cloud applications and practice DevOps.",
         id: "Berkontribusi dalam lab arsitektur cloud, demo DevOps, dan bimbingan teknis mahasiswa.",
       },
       order: 8,
@@ -384,8 +385,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/3.jpg",
       bio: {
-        en: "Driving student innovation sprints, cloud prototypes, and collaborative engineering projects.",
-        id: "Mendorong sprint inovasi mahasiswa, prototipe cloud, dan proyek rekayasa kolaboratif.",
+        en: "Helps student teams plan and test prototypes.",
+        id: "Mendampingi tim mahasiswa dalam merancang dan menguji prototipe.",
       },
       order: 9,
     },
@@ -397,8 +398,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/7.jpg",
       bio: {
-        en: "Coordinating real-world student project builds and hackathon solution ideation.",
-        id: "Mengkoordinasikan pembangunan proyek nyata mahasiswa dan ideasi solusi hackathon.",
+        en: "Helps teams choose a project and prepare for hackathons.",
+        id: "Membantu tim memilih proyek dan mempersiapkan diri untuk hackathon.",
       },
       order: 10,
     },
@@ -410,8 +411,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/10.jpg",
       bio: {
-        en: "Organizing campus workshops, tech talks, and community builder events.",
-        id: "Mengorganisasi lokakarya kampus, tech talk, dan acara komunitas pembangun.",
+        en: "Organizes workshops, technical talks and club events.",
+        id: "Menyelenggarakan lokakarya, diskusi teknologi, dan acara klub.",
       },
       order: 11,
     },
@@ -423,7 +424,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/13.jpg",
       bio: {
-        en: "Crafting visual identity, event photography, and digital media storytelling for the club.",
+        en: "Designs club graphics, photographs events and creates digital content.",
         id: "Merancang identitas visual, fotografi acara, dan konten media digital untuk klub.",
       },
       order: 12,
@@ -436,7 +437,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/12.jpg",
       bio: {
-        en: "Managing external communications, campus outreach, and community partnerships.",
+        en: "Coordinates campus outreach and works with community partners.",
         id: "Mengelola komunikasi eksternal, penjangkauan kampus, dan kemitraan komunitas.",
       },
       order: 13,
@@ -449,8 +450,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/8.jpg",
       bio: {
-        en: "Welcoming new student members and nurturing an inclusive, collaborative builder culture.",
-        id: "Menyambut anggota mahasiswa baru dan membangun budaya pembangun yang inklusif serta kolaboratif.",
+        en: "Welcomes new members and helps them find a study group.",
+        id: "Menyambut anggota baru dan membantu mereka menemukan kelompok belajar.",
       },
       order: 14,
     },
@@ -462,8 +463,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       studyProgram: "Nusa Putra University",
       photoUrl: "/images/team/9.jpg",
       bio: {
-        en: "Supporting member onboarding, peer networking, and student community engagement.",
-        id: "Mendukung orientasi anggota, jejaring rekan sebaya, dan keterlibatan komunitas mahasiswa.",
+        en: "Introduces new members to other students with similar interests.",
+        id: "Memperkenalkan anggota baru kepada mahasiswa dengan minat yang sama.",
       },
       order: 15,
     },
@@ -473,8 +474,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       id: "res-educate",
       title: "AWS Educate",
       description: {
-        en: "Free cloud fundamentals courses, interactive hands-on labs in the AWS console, and career pathways tailored for students.",
-        id: "Kursus dasar cloud gratis, lab praktik interaktif di konsol AWS, dan jalur karier khusus mahasiswa.",
+        en: "Try a guided cloud lab or take an introductory course for students.",
+        id: "Coba latihan cloud terpandu atau ikuti kursus pengantar untuk mahasiswa.",
       },
       url: "https://aws.amazon.com/education/awseducate/",
       level: "Beginner",
@@ -485,8 +486,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       id: "res-skillbuilder",
       title: "AWS Skill Builder",
       description: {
-        en: "Over 600+ free digital courses, role-based learning plans, exam prep, and Cloud Quest game-based learning.",
-        id: "Lebih dari 600+ kursus digital gratis, rencana belajar berbasis peran, persiapan ujian, dan pembelajaran berbasis gim Cloud Quest.",
+        en: "Choose a course, follow a study plan or practice for a certification exam.",
+        id: "Pilih kursus, ikuti rencana belajar, atau berlatih untuk ujian sertifikasi.",
       },
       url: "https://skillbuilder.aws/",
       level: "All Levels",
@@ -497,8 +498,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       id: "res-buildercenter",
       title: "AWS Builder Center",
       description: {
-        en: "Connect with global AWS builders, explore community articles, technical deep dives, and builder programs.",
-        id: "Terhubung dengan pembangun AWS global, jelajahi artikel komunitas, pendalaman teknis, dan program pembangun.",
+        en: "Read project notes and tutorials written by people who use AWS.",
+        id: "Baca catatan proyek dan tutorial dari sesama pengguna AWS.",
       },
       url: "https://builder.aws.com/",
       level: "All Levels",
@@ -509,8 +510,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       id: "res-handson",
       title: "AWS Hands-On Tutorials",
       description: {
-        en: "Step-by-step guided tutorials to launch real workloads—from serverless APIs to generative AI apps—in minutes.",
-        id: "Tutorial terpandu langkah demi langkah untuk meluncurkan beban kerja nyata—dari API serverless hingga aplikasi AI generatif.",
+        en: "Follow a tutorial to host a website or build a serverless API.",
+        id: "Ikuti tutorial untuk menerbitkan situs web atau membuat API serverless.",
       },
       url: "https://aws.amazon.com/getting-started/hands-on/",
       level: "Intermediate",
@@ -521,8 +522,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       id: "res-docs",
       title: "AWS Documentation",
       description: {
-        en: "Authoritative technical references, SDK guides, CLI commands, and architectural best practices for every AWS service.",
-        id: "Referensi teknis resmi, panduan SDK, perintah CLI, dan praktik terbaik arsitektur untuk setiap layanan AWS.",
+        en: "Look up a service, check a command or find a code example.",
+        id: "Cari panduan layanan, periksa perintah, atau temukan contoh kode.",
       },
       url: "https://docs.aws.amazon.com/",
       level: "Advanced",
@@ -533,8 +534,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       id: "res-training",
       title: "AWS Training and Certification",
       description: {
-        en: "Official role-based certifications from Cloud Practitioner to Solutions Architect and Machine Learning Specialty.",
-        id: "Sertifikasi resmi berbasis peran mulai dari Cloud Practitioner hingga Solutions Architect dan Machine Learning Specialty.",
+        en: "Compare certification options and find the exam guide for your chosen course.",
+        id: "Bandingkan pilihan sertifikasi dan temukan panduan ujian yang sesuai.",
       },
       url: "https://aws.amazon.com/training/",
       level: "All Levels",
@@ -564,8 +565,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Bagaimana cara mendaftar?",
       },
       answer: {
-        en: "Click any 'Join the Club' button or scan the QR code in the Membership section to open our official registration form. Sign in with Google using your @nusaputra.ac.id email, complete your NIM, phone number, faculty, study program, and upload your KTM (max 10 MB).",
-        id: "Klik tombol 'Gabung Klub' atau pindai kode QR di bagian Pendaftaran untuk membuka formulir resmi. Masuk dengan Google menggunakan email @nusaputra.ac.id, lengkapi NIM, nomor telepon, fakultas, program studi, dan unggah KTM Anda (maksimal 10 MB).",
+        en: "Select “Join the Club” or scan the membership QR code. Sign in with Google, enter your @nusaputra.ac.id address and student details, then upload a clear copy of your KTM (up to 10 MB).",
+        id: "Pilih “Gabung Klub” atau pindai kode QR pendaftaran. Masuk dengan Google, isi email @nusaputra.ac.id dan data mahasiswa, lalu unggah salinan KTM yang jelas (maksimal 10 MB).",
       },
     },
     {
@@ -576,8 +577,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Apakah saya harus memiliki pengalaman komputasi awan sebelumnya?",
       },
       answer: {
-        en: "No prior cloud experience is required. Our AWS Cloud Fundamentals track is specifically designed for complete beginners, while intermediate and advanced tracks challenge experienced builders.",
-        id: "Tidak diperlukan pengalaman cloud sebelumnya. Jalur Dasar-Dasar AWS Cloud kami dirancang khusus bagi pemula, sementara jalur menengah dan lanjutan menantang pembangun yang sudah berpengalaman.",
+        en: "No. Start with AWS Cloud Fundamentals. You’ll learn how to host a website and manage access to its files.",
+        id: "Tidak. Mulai dari Dasar-Dasar AWS Cloud untuk belajar menerbitkan situs web dan mengatur akses ke berkasnya.",
       },
     },
     {
@@ -588,8 +589,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Apakah mahasiswa dari berbagai fakultas dapat bergabung?",
       },
       answer: {
-        en: "Yes! Cloud technology and artificial intelligence impact every discipline. Students from Engineering, Computer Science, Business, Design, Law, and all other faculties at Nusa Putra University are encouraged to join.",
-        id: "Ya! Teknologi cloud dan kecerdasan buatan berdampak pada setiap disiplin ilmu. Mahasiswa dari Teknik, Ilmu Komputer, Bisnis, Desain, Hukum, dan seluruh fakultas di Universitas Nusa Putra sangat dianjurkan bergabung.",
+        en: "Yes. Students from every faculty at Nusa Putra University can join.",
+        id: "Bisa. Mahasiswa dari semua fakultas di Universitas Nusa Putra boleh bergabung.",
       },
     },
     {
@@ -600,8 +601,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Apa itu AWS Student Builder Kit?",
       },
       answer: {
-        en: "The AWS Student Builder Kit is a special builder starter resource opportunity shared with registered club members after completing their official club registration.",
-        id: "AWS Student Builder Kit adalah kesempatan sumber daya awal pembangun khusus yang dibagikan kepada anggota terdaftar setelah menyelesaikan pendaftaran resmi klub.",
+        en: "The kit includes club merchandise such as a T-shirt and hoodie. If you receive an invitation, use the size charts in the kit form to select each size separately. Kits are subject to availability.",
+        id: "Kit berisi perlengkapan seperti kaus dan hoodie. Jika kamu mendapat undangan, gunakan tabel ukuran di formulir kit untuk memilih ukuran masing-masing. Pembagian kit mengikuti ketersediaan stok.",
       },
     },
     {
@@ -612,8 +613,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Bagaimana cara mendapatkan tautan pendaftaran AWS Student Builder Kit?",
       },
       answer: {
-        en: "After completing your club registration through the official form, you will receive a confirmation email containing your unique registration number along with the AWS Student Builder Kit registration link.",
-        id: "Setelah menyelesaikan pendaftaran klub melalui formulir resmi, Anda akan menerima email konfirmasi berisi nomor registrasi unik Anda beserta tautan pendaftaran AWS Student Builder Kit.",
+        en: "After your KTM is approved, check your university email for the kit invitation. Open the link, sign in with that email address and enter your club registration number. You can use “Show my number” if you don’t have it handy.",
+        id: "Setelah KTM disetujui, cek undangan kit di email kampusmu. Buka tautannya, masuk dengan email yang sama, lalu masukkan nomor pendaftaran anggota. Pilih “Lihat nomor saya” jika kamu lupa nomornya.",
       },
     },
     {
@@ -624,8 +625,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Bagaimana cara mengikuti lokakarya?",
       },
       answer: {
-        en: "Once you register as a member, you will receive announcements for upcoming workshops, study jams, and hackathons. You can also check the Events section on this website for schedules and registration links.",
-        id: "Setelah terdaftar sebagai anggota, Anda akan menerima pengumuman untuk lokakarya, study jam, dan hackathon mendatang. Anda juga dapat memeriksa bagian Acara di situs ini untuk jadwal dan tautan pendaftaran.",
+        en: "Check the Events section for the next workshop. Follow the registration instructions in the announcement.",
+        id: "Lihat jadwal lokakarya di bagian Acara. Ikuti petunjuk pendaftaran di pengumuman kegiatan.",
       },
     },
     {
@@ -636,28 +637,29 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Bagaimana cara mengakses sumber belajar AWS?",
       },
       answer: {
-        en: "Visit the AWS Learning Resources section on this website for direct links to AWS Educate, AWS Skill Builder, AWS Builder Center, AWS Hands-On Tutorials, AWS Documentation, and AWS Training and Certification.",
-        id: "Kunjungi bagian Sumber Belajar AWS di situs ini untuk tautan langsung ke AWS Educate, AWS Skill Builder, AWS Builder Center, Tutorial Praktik AWS, Dokumentasi AWS, serta Pelatihan dan Sertifikasi AWS.",
+        en: "Open Resources and choose a course, tutorial or guide. If you’re new to cloud computing, start with AWS Educate.",
+        id: "Buka bagian Sumber Belajar dan pilih kursus, tutorial, atau panduan. Jika baru mengenal cloud, mulailah dari AWS Educate.",
       },
     },
   ],
   announcements: [],
   committeeTasks: [],
   settings: {
+    contactEmail: CLUB_EMAIL,
     vision: {
-      en: "To cultivate a premier student-led cloud and artificial intelligence community at Nusa Putra University that empowers future technology leaders in Indonesia and beyond.",
-      id: "Menumbuhkan komunitas mahasiswa komputasi awan dan kecerdasan buatan terkemuka di Universitas Nusa Putra yang memberdayakan calon pemimpin teknologi masa depan di Indonesia dan dunia.",
+      en: "We want every Nusa Putra student to have a place on campus to learn how cloud applications work, whatever their major.",
+      id: "Kami ingin mahasiswa dari semua program studi di Universitas Nusa Putra punya tempat untuk belajar cara kerja aplikasi cloud.",
     },
     mission: {
       en: [
-        "Provide accessible, hands-on AWS cloud and AI education for students across all faculties.",
-        "Foster collaborative, project-based learning through technical workshops, study jams, and hackathons.",
-        "Connect Nusa Putra University students with global AWS learning platforms, certifications, and builder communities.",
+        "Run practical AWS workshops for students from every faculty.",
+        "Help members form teams and test their projects together.",
+        "Share study materials and help new members get started.",
       ],
       id: [
-        "Menyediakan edukasi cloud AWS dan AI yang mudah diakses serta berbasis praktik bagi mahasiswa lintas fakultas.",
-        "Mendorong pembelajaran kolaboratif berbasis proyek melalui lokakarya teknis, study jam, dan hackathon.",
-        "Menghubungkan mahasiswa Universitas Nusa Putra dengan platform pembelajaran AWS global, sertifikasi, dan komunitas pembangun.",
+        "Mengadakan lokakarya AWS untuk mahasiswa lintas fakultas.",
+        "Membantu anggota membentuk tim dan menguji proyek bersama.",
+        "Berbagi bahan belajar dan mendampingi anggota baru.",
       ],
     },
     campusAddress:
