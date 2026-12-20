@@ -1,3 +1,4 @@
+import {issueCard,verifyCard} from './cards.js';
 import {ensureKit,matchMember,verification,validateKit,kitWrite,kitDetails} from './kit.js';
 import {activationNotices,deliver,noticesOn,queueWrite,signedNotice} from './notices.js';
 import {operate,registerKit,inviteOnApproval} from './operations.js';
@@ -126,6 +127,7 @@ async function route(req,env,ctx){
   result.headers.append('Set-Cookie',cookie('challenge','',0));
   return result;
  }
+ if(method==='POST'&&path==='/api/cards/verify')return json(await verifyCard(env,await readBody(req),hash));
  const identity=configured(env)?await resolveIdentity(req,env):{};
  const {state,revision}=university(identity.email)?await readClub(env):{state:null};
  const person=identify(identity.email,state);
@@ -138,6 +140,7 @@ async function route(req,env,ctx){
   return html(path.slice(1));
  }
  check(person.role,identity.email?403:401,'University sign-in required.');
+ if(method==='POST'&&path==='/api/cards/issue')return json(await issueCard(env.DB,state,person,await readBody(req),hash));
  if(method==='POST'&&['/api/kit/verify','/api/kit/register'].includes(path)){
    check(Number(req.headers.get('Content-Length')||0)<16000,413,'Form too large.');
    const body=await readBody(req);

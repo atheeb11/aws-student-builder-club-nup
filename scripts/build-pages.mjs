@@ -2,7 +2,7 @@ import {cp, mkdir, rm,readFile,writeFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 await rm('dist',{force:true,recursive:true});
 await mkdir('dist');
-for(const path of ['images','_next','login.html','kit.html','kit.txt','team.html','team.txt','index.html','404.html','favicon.ico','icon.svg','index.txt','login.txt','__next.__PAGE__.txt','__next._tree.txt'])await cp('out/'+path,'dist/'+path,{recursive:true});
+for(const path of ['images','_next','login.html','kit.html','kit.txt','team.html','team.txt','verify.html','verify.txt','index.html','404.html','favicon.ico','icon.svg','index.txt','login.txt','__next.__PAGE__.txt','__next._tree.txt'])await cp('out/'+path,'dist/'+path,{recursive:true});
 const privatePages={};
 for(const name of ['admin','committee','member'])privatePages[name]=await readFile('out/'+name+'.html','utf8');
 await build({entryPoints:['worker/index.js'],bundle:true,loader:{".sql":"text"},format:'esm',target:'es2022',minify:true,define:{PAGES:JSON.stringify(privatePages)},outfile:'dist/_worker.js'});

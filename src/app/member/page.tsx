@@ -2,13 +2,14 @@
 
 import {MyKit} from "@/components/dashboard/BuilderKits";
 import {useEffect,useState} from "react";
-import {ArrowRight,ArrowUpRight,BookOpen,CalendarDays,Check,CodeXml,Copy,GraduationCap,Languages,Mail,LogOut,Printer,ShieldCheck} from "lucide-react";
+import {ArrowRight,ArrowUpRight,BookOpen,CalendarDays,Check,CodeXml,Copy,GraduationCap,Languages,Mail,LogOut,ShieldCheck} from "lucide-react";
 import {useEnterprise} from "@/context/EnterpriseContext";
 import {useLanguage} from "@/context/LanguageContext";
 import {useClubData} from "@/context/ClubDataContext";
 import {CLUB_EMAIL,REGISTRATION_URL} from "@/lib/constants";
 import {ClubBrand,ThemeButton,LoadingPortal} from "@/components/dashboard/PortalUI";
-import {MemberPass} from "@/components/dashboard/MemberPass";
+import {CardWallet} from "@/components/dashboard/DigitalIdCard";
+import {studentCard} from "@/lib/cards";
 
 export default function MemberPage(){
   const {session,loading,logout,problem,darkMode}=useEnterprise();
@@ -41,7 +42,6 @@ export default function MemberPage(){
     resubmit_required:t("Please contact the committee to resubmit your KTM. Keep your existing registration number.","Hubungi pengurus untuk mengirim ulang KTM. Gunakan nomor pendaftaran yang sama."),
     pending:t("The committee is reviewing your student ID. Keep your registration number for any follow-up.","Pengurus sedang memeriksa KTM Anda. Simpan nomor pendaftaran untuk keperluan selanjutnya."),
   };
-  const numberLabel=t("Registration number","Nomor pendaftaran");
   const links=[
     {label:t("Events & workshops","Acara dan lokakarya"),href:"/#events",Icon:CalendarDays},
     {label:t("Club projects","Proyek klub"),href:"/#projects",Icon:CodeXml},
@@ -67,13 +67,12 @@ export default function MemberPage(){
           <button className="club-btn" onClick={async()=>{
             try{await navigator.clipboard.writeText(member.registrationNumber);setCopyState("done");}catch{setCopyState("failed");}
           }}>{copyState==="done"?<Check size={15}/>:<Copy size={15}/>}<span aria-live="polite">{copyState==="done"?t("Copied","Disalin"):t("Copy number","Salin nomor")}</span></button>
-          {active&&<button className="club-btn dark" onClick={()=>window.print()}><Printer size={16}/>{t("Print card","Cetak kartu")}</button>}
         </div>}
       </div>
       {copyState==="failed"&&<p className="club-note" role="alert">{t("Select the number on your card to copy it manually.","Pilih nomor pada kartu untuk menyalinnya secara manual.")}</p>}
       {member?<section className="club-member-info" data-printable={active}>
-        <MemberPass name={member.fullName} registration={member.registrationNumber} numberLabel={numberLabel}
-          caption={active?t("Club member","Anggota klub"):t("Registration receipt","Bukti pendaftaran")}/>
+        <CardWallet key={member.registrationNumber+active} id={id} card={studentCard(member.fullName,member.registrationNumber)}
+          inactive={active?undefined:labels[member.membershipStatus==="active"?member.ktmVerification:member.membershipStatus]}/>
         <div className="club-panel club-summary">
           <h2>{t("Registration details","Detail pendaftaran")}</h2>
           <dl>
