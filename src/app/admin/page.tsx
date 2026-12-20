@@ -6,18 +6,6 @@ import { ClubOverview } from "@/components/dashboard/ClubOverview";
 import { LoadingPortal } from "@/components/dashboard/PortalUI";
 import type { ClubMemberRecord, MembershipStatus } from "@/types/enterprise";
 import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
   Activity, BarChart3, Calendar, Coins, FileCheck2, FileText, Gift,
   KeyRound, LayoutDashboard, Lock, Megaphone, MessageSquare, ShieldCheck, Sliders,
   UserCheck, UserCog, Users, UserRound, ArrowUpRight,
@@ -44,7 +32,7 @@ import {
 import {MyKit} from "@/components/dashboard/BuilderKits";
 import {AccessManager} from "@/components/dashboard/AccessManager";
 import { DigitalIdCard } from "@/components/dashboard/DigitalIdCard";
-import { Popup } from "@/components/dashboard/WorkspaceUI";
+import { ComparisonBars, Panel, Popup } from "@/components/dashboard/WorkspaceUI";
 
 export default function AdminDashboardPage() {
 
@@ -58,9 +46,10 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<string>("overview");
   const [entry,setEntry]=useState<{filter?:MembershipStatus|"all";member?:ClubMemberRecord}>({});
   function go(page:string,filter?:MembershipStatus|"all",member?:ClubMemberRecord){
-    openRequest("");setEntry({filter,member});setActiveTab(page);
+    setLogLimit(25);openRequest("");setEntry({filter,member});setActiveTab(page);
   }
   const [dateRange, setDateRange] = useState<"daily" | "weekly" | "monthly" | "yearly">("monthly");
+  const [logLimit, setLogLimit] = useState(25);
   const [profileId, setProfileId] = useState("");
   const selectedCommitteeProfile = state.committee.find(person=>person.id===profileId);
   const [approvalId,openRequest]=useState("");
@@ -126,14 +115,19 @@ export default function AdminDashboardPage() {
   }, [state, asOf]);
 
   const facultyChartData = useMemo(() => {
+    if (activeTab !== "analytics") return [];
     const counts = new Map<string, number>();
     state.members.forEach((m) => {
       counts.set(m.faculty, (counts.get(m.faculty) || 0) + 1);
     });
-    return [...counts.entries()].map(([name, value]) => ({ name, value }));
-  }, [state.members]);
+    return Array.from(counts, ([name, value]) => ({
+      name: name || "Unspecified",
+      values: [{ label: "Registrations", amount: value }],
+    })).sort((a,b)=>b.values[0].amount-a.values[0].amount);
+  }, [state.members,activeTab]);
 
   const teamTaskChartData = useMemo(() => {
+    if (activeTab !== "analytics") return [];
     const teams = [
       "executive",
       "project_innovation",
@@ -147,14 +141,17 @@ export default function AdminDashboardPage() {
     const since=new Date(now);
     since.setDate(now.getDate()-({daily:1,weekly:7,monthly:30,yearly:365})[dateRange]);
     const tasks=state.tasks.filter(x=>Date.parse(x.createdAt)>=since.getTime());
-    return teams.map((t) => ({
-      team: t.replaceAll("_", " "),
-      assigned: tasks.filter((x) => x.assignedTeamId === t).length,
-      completed: tasks.filter(
-        (x) => x.assignedTeamId === t && x.status === "completed"
-      ).length,
-    }));
-  }, [state.tasks,dateRange,asOf]);
+    return teams.map(team => {
+      const assigned = tasks.filter(task => task.assignedTeamId === team);
+      return {
+        name: state.committee.find(c=>c.teamId===team)?.teamName || team.replaceAll("_"," "),
+        values: [
+          {label:"Assigned", amount:assigned.length},
+          {label:"Completed", amount:assigned.filter(task=>task.status==="completed").length},
+        ],
+      };
+    });
+  }, [activeTab,state.committee,state.tasks,dateRange,asOf]);
 
   if(!effectiveAccount)return <LoadingPortal message={problem||"Opening dashboard…"}/>;
 
@@ -220,10 +217,6 @@ export default function AdminDashboardPage() {
   const cardClass = darkMode
     ? "bg-[#071426] border-white/10 text-white"
     : "bg-white border-[#232F3E]/12 text-[#232F3E]";
-  const innerClass = darkMode
-    ? "bg-[#030B17] border-white/15 text-white"
-    : "bg-[#F3F6F9] border-[#232F3E]/15 text-[#232F3E]";
-
   return (
     <DashboardShell
       title="Administration"
@@ -237,77 +230,24 @@ export default function AdminDashboardPage() {
 
       {/* 2. ANALYTICS */}
       {activeTab === "analytics" && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">Tasks and registrations</h2>
-            <div className="flex gap-1.5">
-              {(["daily", "weekly", "monthly", "yearly"] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setDateRange(r)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize cursor-pointer ${
-                    dateRange === r
-                      ? "bg-[#FF9900] text-[#030B17]"
-                      : `${cardClass} border`
-                  }`}
-                >
+        <div className="ws-home">
+          <Panel title="Team task activity">
+            <div className="ws-range" role="group" aria-label="Task date range">
+              {(["daily", "weekly", "monthly", "yearly"] as const).map(r=>(
+                <button key={r} type="button" onClick={()=>setDateRange(r)} aria-pressed={dateRange===r}>
                   {r}
                 </button>
               ))}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className={`p-5 rounded-2xl border ${cardClass}`}>
-              <h3 className="text-sm font-bold mb-4">
-                Team Task Activity ({dateRange})
-              </h3>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={teamTaskChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                    <XAxis dataKey="team" stroke={darkMode?"#a1afbe":"#5a6b7e"} fontSize={10} />
-                    <YAxis stroke={darkMode?"#a1afbe":"#5a6b7e"} fontSize={11} />
-                    <Tooltip />
-                    <Area type="monotone" dataKey="assigned" stroke="#0972D3" fill="#0972D3" fillOpacity={0.25} />
-                    <Area type="monotone" dataKey="completed" stroke="#FF9900" fill="#FF9900" fillOpacity={0.25} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div className={`p-5 rounded-2xl border ${cardClass}`}>
-              <h3 className="text-sm font-bold mb-4">Faculty Distribution</h3>
-              {facultyChartData.length === 0 ? (
-                <div className="h-64 flex items-center justify-center text-xs opacity-70">
-                  No registrations yet.
-                </div>
-              ) : (
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={facultyChartData}
-                        dataKey="value"
-                        nameKey="name"
-                        outerRadius={90}
-                        label
-                      >
-                        {facultyChartData.map((_, i) => (
-                          <Cell
-                            key={i}
-                            fill={["#FF9900", "#0972D3", "#00CFFF", "#8C4FFF"][i % 4]}
-                          />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </div>
-          </div>
+            {teamTaskChartData.some(t=>t.values[0].amount>0)
+              ? <ComparisonBars rows={teamTaskChartData}/>
+              : <p className="ws-muted">No tasks were assigned in this period.</p>}
+          </Panel>
+          <Panel title="Registrations by faculty">
+            {facultyChartData.length
+              ? <ComparisonBars rows={facultyChartData}/>
+              : <p className="ws-muted">No registrations yet.</p>}
+          </Panel>
         </div>
       )}
 
@@ -339,7 +279,7 @@ export default function AdminDashboardPage() {
               <button type="button" aria-haspopup="dialog"
                 key={member.id} aria-label={"View profile for "+member.fullName}
                 onClick={() => setProfileId(member.id)}
-                className={`rounded-2xl text-left border overflow-hidden cursor-pointer hover:border-[#FF9900] transition-colors ${cardClass}`}
+                className={`ws-committee-preview rounded-2xl text-left border overflow-hidden cursor-pointer hover:border-[#FF9900] transition-colors ${cardClass}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -435,29 +375,21 @@ export default function AdminDashboardPage() {
       {(activeTab==="accounts"||activeTab==="roles")&&<AccessManager key={activeTab} roles={activeTab==="roles"}/>}
       {/* 14. AUDIT LOGS & SECURITY */}
       {(activeTab === "audit_logs" || activeTab === "security") && (
-        <div className={`p-5 rounded-2xl border space-y-3 ${cardClass}`}>
-          <h3 className="font-bold text-sm">Security & Audit Logs</h3>
-          {state.auditLogs.length === 0 ? (
-            <p className="text-xs opacity-70">No security events logged yet.</p>
-          ) : (
-            <div className="space-y-2 max-h-96 overflow-y-auto">
-              {state.auditLogs.map((l) => (
-                <div
-                  key={l.id}
-                  className={`p-3 rounded-xl border text-xs flex justify-between ${innerClass}`}
-                >
-                  <span>
-                    <strong>{l.actorName}</strong> — {l.action} ({l.target}){" "}
-                    {l.details ? `• ${l.details}` : ""}
-                  </span>
-                  <span className="opacity-60">
-                    {formatJakartaDate(l.timestamp)}
-                  </span>
-                </div>
-              ))}
+        <Panel title="Security and activity" end={<small>{state.auditLogs.length} records</small>}>
+          {!state.auditLogs.length&&<p className="ws-muted">No security events logged yet.</p>}
+          {state.auditLogs.slice(0,logLimit).map(l=>(
+            <div key={l.id} className="ws-row ws-log">
+              <div className="ws-title">
+                <strong>{l.actorName}</strong>
+                <span>{l.action.replaceAll("_"," ")} · {l.target}</span>
+                {l.details&&<small>{l.details}</small>}
+              </div>
+              <time dateTime={l.timestamp}>{formatJakartaDate(l.timestamp)}</time>
             </div>
-          )}
-        </div>
+          ))}
+          {logLimit<state.auditLogs.length&&<button type="button" className="ws-more club-link"
+            onClick={()=>setLogLimit(n=>n+25)}>Show more activity</button>}
+        </Panel>
       )}
 
       {activeTab==="profile"&&<div className="club-columns">
