@@ -719,3 +719,76 @@ const readKit=(who,id)=>call('/api/kit/details',who,{id},{},'POST');
  for(const [k,v] of initialSessions)testSessions.set(k,v);
  console.log('PASS — old and new kit links and ordinary dashboard sign-in for members, committee and president');
 }
+
+// Exercise the actual bundled worker and D1 schema without mail or external calls.
+{
+ db.exec('SAVEPOINT card_checks');
+ const state=(await work(admin)).state;
+ const [president,vice,other]=state.committee;
+ state.committee.forEach((c,i)=>{if(i)c.email='card'+i+'@nusaputra.ac.id'});
+ Object.assign(vice,{status:'active',email:officer,activationRevision:5,activatedAt:'2026-12-15T08:00:00Z'});
+ other.status='active';
+ const m={id:'sheet-test',fullName:'Sample Student',email:member,nim:'private',phone:'private',ktmUrl:'private',registrationNumber:'AWS-UNP-2026-0150-TEST',ktmVerification:'approved',membershipStatus:'active',verifiedAt:'2026-12-14T08:00:00Z'};
+ state.members=[m];
+ const save=()=>db.prepare('UPDATE club SET content=? WHERE id=1').run(JSON.stringify(state));
+ save();
+ for(const email of [member,admin,officer])setupSession(email);
+ const issue=(user,kind,number)=>call('/api/cards/issue',user,{kind,number},{},'POST');
+ const scan=async token=>{
+  const r=await call('/api/cards/verify',null,{token},{},'POST');
+  assert.equal(r.status,200);
+  assert.match(r.headers.get('cache-control'),/no-store/);
+  return r.json();
+ };
+ assert.match(fs.readFileSync('dist/verify.html','utf8'),/name="robots" content="noindex/);
+ assert.equal((await issue(null,'member',m.registrationNumber)).status,401);
+ assert.equal((await issue(member,'committee',vice.id)).status,403);
+ assert.equal((await issue(officer,'committee',other.id)).status,403);
+ assert.equal((await issue(member,'member','wrong')).status,403);
+ for(const token of [null,{},'x',vice.id,m.registrationNumber,'0'.repeat(32)])assert.deepEqual(await scan(token),{status:'invalid'});
+ const mint=async (...args)=>{
+  const r=await issue(...args);
+  assert.equal(r.status,200);
+  const {token}=await r.json();
+  assert.match(token,/^[0-9a-f]{32}$/);
+  return token;
+ };
+ const officerToken=await mint(officer,'committee',vice.id);
+ assert.equal(await mint(admin,'committee',vice.id),officerToken);
+ const result=await scan(officerToken);
+ assert.equal(result.card.name,vice.fullName);
+ assert.equal(result.activatedAt,vice.activatedAt);
+ assert.equal(result.card.number,vice.id);
+ assert.doesNotMatch(JSON.stringify(result),/email|phone|nim|@|permissions|activationRevision|accessLevel/);
+ const own=await scan(await mint(admin,'committee',president.id));
+ assert.equal(own.card.title,'President');
+ const students=await Promise.all([1,2].map(()=>mint(member,'member',m.registrationNumber)));
+ assert.equal(students[0],students[1]);
+ const token=students[0],student=await scan(token);
+ assert.equal(student.status,'active');
+ assert.equal(student.card.name,m.fullName);
+ assert.equal(student.activatedAt,m.verifiedAt);
+ assert.doesNotMatch(JSON.stringify(student),/TEST|email|phone|nim|@|ktm|private|kit|sheet-test/);
+ for(const status of ['pending','rejected','suspended','resubmit_required']){
+   m.membershipStatus=status; save();
+   assert.equal((await issue(member,'member',m.registrationNumber)).status,403);
+   assert.deepEqual(await scan(token),{status:'inactive'});
+ }
+ m.membershipStatus='active';m.ktmVerification='pending';save();
+ assert.deepEqual(await scan(token),{status:'inactive'});
+ m.ktmVerification='approved';m.verifiedAt=new Date().toISOString();save();
+ assert.deepEqual(await scan(token),{status:'inactive'});
+ assert.notEqual(await mint(member,'member',m.registrationNumber),token);
+ for(const status of ['pending_activation','archived','suspended']){
+   vice.status=status;save();
+   assert.equal((await issue(admin,'committee',vice.id)).status,403);
+   assert.deepEqual(await scan(officerToken),{status:'inactive'});
+ }
+ vice.status='active';vice.activationRevision++;save();
+ assert.deepEqual(await scan(officerToken),{status:'inactive'});
+ const replacement=await mint(officer,'committee',vice.id);
+ vice.email='changed@nusaputra.ac.id';save();
+ assert.deepEqual(await scan(replacement),{status:'inactive'});
+ db.exec('ROLLBACK TO card_checks; RELEASE card_checks');
+ console.log('PASS — private card issuance, stable links, public verification, masked IDs, revocation and reactivation');
+}
