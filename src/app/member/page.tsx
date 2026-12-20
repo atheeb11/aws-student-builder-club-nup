@@ -1,0 +1,103 @@
+"use client";
+
+import {MyKit} from "@/components/dashboard/BuilderKits";
+import {useEffect,useState} from "react";
+import {ArrowRight,ArrowUpRight,BookOpen,CalendarDays,Check,CodeXml,Copy,GraduationCap,Languages,Mail,LogOut,Printer,ShieldCheck} from "lucide-react";
+import {useEnterprise} from "@/context/EnterpriseContext";
+import {useLanguage} from "@/context/LanguageContext";
+import {useClubData} from "@/context/ClubDataContext";
+import {CLUB_EMAIL,REGISTRATION_URL} from "@/lib/constants";
+import {ClubBrand,ThemeButton,LoadingPortal} from "@/components/dashboard/PortalUI";
+import {MemberPass} from "@/components/dashboard/MemberPass";
+
+export default function MemberPage(){
+  const {session,loading,logout,problem,darkMode}=useEnterprise();
+  const {language,setLanguage}=useLanguage();
+  const {data}=useClubData();
+  const [copyState,setCopyState]=useState<"done"|"failed"|"">("");
+  const id=language==="id";
+  const t=(a:string,b:string)=>id?b:a;
+  useEffect(()=>{
+    if(!loading&&!problem&&session?.role!=="member")location.replace("/"+(session?.role||"login"));
+    if(session?.role==="member")document.title=(language==="id"?"Keanggotaan saya":"My membership")+" | AWS Student Builder Club";
+  },[session,loading,problem,language]);
+  useEffect(()=>{
+    if(!copyState)return;
+    const timer=setTimeout(()=>setCopyState(""),3000);
+    return ()=>clearTimeout(timer);
+  },[copyState]);
+  if(session?.role!=="member")return <LoadingPortal message={problem||t("Checking your account…","Memeriksa akun…")}/>;
+  const member=session.member;
+  const active=member?.membershipStatus==="active"&&member.ktmVerification==="approved";
+  const labels:Record<string,string>={
+    pending:t("Pending","Menunggu verifikasi"),active:t("Active","Aktif"),
+    approved:t("Approved","Disetujui"),rejected:t("Rejected","Ditolak"),
+    resubmit_required:t("Resubmission required","Perlu unggah ulang"),
+    not_eligible:t("Not eligible","Belum memenuhi syarat"),eligible:t("Eligible","Memenuhi syarat"),
+    invited:t("Invited","Diundang"),registered:t("Registered","Terdaftar"),collected:t("Collected","Sudah diambil")
+  };
+  const followUp:Record<string,string>={
+    rejected:t("Your registration was rejected. To request another review, reply to your registration email with the number on this page.","Pendaftaran Anda ditolak. Untuk meminta peninjauan ulang, balas email pendaftaran dengan nomor di halaman ini."),
+    resubmit_required:t("Please contact the committee to resubmit your KTM. Keep your existing registration number.","Hubungi pengurus untuk mengirim ulang KTM. Gunakan nomor pendaftaran yang sama."),
+    pending:t("The committee is reviewing your student ID. Keep your registration number for any follow-up.","Pengurus sedang memeriksa KTM Anda. Simpan nomor pendaftaran untuk keperluan selanjutnya."),
+  };
+  const numberLabel=t("Registration number","Nomor pendaftaran");
+  const links=[
+    {label:t("Events & workshops","Acara dan lokakarya"),href:"/#events",Icon:CalendarDays},
+    {label:t("Club projects","Proyek klub"),href:"/#projects",Icon:CodeXml},
+    {label:t("Learning resources","Materi belajar"),href:"/#resources",Icon:BookOpen},
+  ];
+  const resourceLabels=[t("Student courses and labs","Kursus dan praktik untuk mahasiswa"),t("Training and certification","Pelatihan dan sertifikasi"),t("Step-by-step tutorials","Tutorial langkah demi langkah")];
+  const resources=["res-educate","res-skillbuilder","res-handson"].map(code=>data.resources.find(r=>r.id===code));
+  return <div className="club-ui club-member" data-mode={darkMode?"dark":"light"} lang={language}>
+    <header><div className="club-wrap">
+      <ClubBrand/>
+      <div className="club-actions">
+        <button className="club-language" onClick={()=>setLanguage(id?"en":"id")} aria-label={id?"English":"Bahasa Indonesia"} title={id?"English":"Bahasa Indonesia"}>
+          <Languages size={17}/>{id?"EN":"ID"}
+        </button>
+        <ThemeButton id={id}/>
+        <button className="club-btn sign-out" onClick={()=>void logout()} aria-label={t("Sign out","Keluar")}><LogOut size={16}/><span>{t("Sign out","Keluar")}</span></button>
+      </div>
+    </div></header>
+    <main className="club-wrap">
+      <div className="club-pagehead">
+        <div><h1>{t("My membership","Keanggotaan saya")}</h1><p><ShieldCheck size={16}/>{session.email}</p></div>
+        {member&&<div className="club-actions">
+          <button className="club-btn" onClick={async()=>{
+            try{await navigator.clipboard.writeText(member.registrationNumber);setCopyState("done");}catch{setCopyState("failed");}
+          }}>{copyState==="done"?<Check size={15}/>:<Copy size={15}/>}<span aria-live="polite">{copyState==="done"?t("Copied","Disalin"):t("Copy number","Salin nomor")}</span></button>
+          {active&&<button className="club-btn dark" onClick={()=>window.print()}><Printer size={16}/>{t("Print card","Cetak kartu")}</button>}
+        </div>}
+      </div>
+      {copyState==="failed"&&<p className="club-note" role="alert">{t("Select the number on your card to copy it manually.","Pilih nomor pada kartu untuk menyalinnya secara manual.")}</p>}
+      {member?<section className="club-member-info" data-printable={active}>
+        <MemberPass name={member.fullName} registration={member.registrationNumber} numberLabel={numberLabel}
+          caption={active?t("Club member","Anggota klub"):t("Registration receipt","Bukti pendaftaran")}/>
+        <div className="club-panel club-summary">
+          <h2>{t("Registration details","Detail pendaftaran")}</h2>
+          <dl>
+            <div><dt>{t("Membership","Keanggotaan")}</dt><dd data-status={member.membershipStatus} className="club-status">{labels[member.membershipStatus]}</dd></div>
+            <div><dt>{t("Student ID (KTM)","Kartu mahasiswa (KTM)")}</dt><dd>{labels[member.ktmVerification]}</dd></div>
+            <div><dt>AWS Builder Kit</dt><dd>{labels[member.builderKitStatus]}</dd></div>
+          </dl>
+          <MyKit id={id}/>
+          <p>{followUp[member.membershipStatus]||t("For help with your membership, reply to your registration email and include your registration number.","Untuk bantuan keanggotaan, balas email pendaftaran dan sertakan nomor pendaftaran Anda.")}</p>
+        </div>
+      </section>:<section className="club-panel club-enrol">
+        <div><h2>{t("Register with the club","Daftar sebagai anggota klub")}</h2>
+          <p>{t("Your university email is verified. We couldn’t find a registration for this address. If you’ve already registered, wait a few minutes and refresh this page before applying again.","Email universitas Anda telah terverifikasi. Kami belum menemukan pendaftaran dengan alamat ini. Jika sudah mendaftar, tunggu beberapa menit dan muat ulang halaman ini.")}</p></div>
+        <a className="club-btn primary" href={REGISTRATION_URL} target="_blank" rel="noreferrer">{t("New member registration","Pendaftaran anggota baru")}<ArrowUpRight size={16}/></a>
+      </section>}
+      <div className="club-member-links">
+        <section className="club-panel"><div className="club-section-title"><h2>{t("AWS learning","Belajar AWS")}</h2><GraduationCap size={20}/></div>
+          {resources.map((r,i)=>r&&<a key={r.id} className="club-resource" href={r.url} target="_blank" rel="noreferrer"><strong>{r.title}</strong><span>{resourceLabels[i]}</span><ArrowUpRight size={16}/></a>)}
+        </section>
+        <section className="club-panel"><div className="club-section-title"><h2>{t("Explore the club","Jelajahi klub")}</h2></div>
+          {links.map(({label,href,Icon})=><a key={href} href={href}><Icon size={17}/>{label}<ArrowRight size={16}/></a>)}
+          <a href={`mailto:${CLUB_EMAIL}`}><Mail size={17}/><span className="min-w-0 [overflow-wrap:anywhere]">{CLUB_EMAIL}</span><ArrowUpRight size={16}/></a>
+        </section>
+      </div>
+    </main>
+  </div>;
+}
