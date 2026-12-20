@@ -1,11 +1,17 @@
 .hero {
+  position: relative;
   overflow: clip;
-  background: var(--aws-midnight);
+  background:
+    radial-gradient(ellipse at top left, #0972d329, transparent 60%),
+    radial-gradient(ellipse at 90% 50%, #ff990012, transparent 60%),
+    radial-gradient(ellipse at bottom, #00cfff12, transparent 60%),
+    linear-gradient(var(--aws-midnight) 50%, #030b17);
   color: white;
   padding-top: var(--site-header-height);
   font-family: var(--font-inter), system-ui, sans-serif;
 }
 .wrap {
+  position: relative;
   max-width: 80rem;
   margin-inline: auto;
   padding-inline: clamp(12px, 4.2vw, 32px);
@@ -71,22 +77,9 @@
   font-weight: 690;
 }
 .art {
-  display: block;
-  justify-self: center;
   position: relative;
-  width: min(112%, 30rem);
-  margin-block: 4px 0;
-  pointer-events: none;
+  min-width: 0;
   user-select: none;
-}
-.art img { display: block; width: 100%; height: auto; }
-.art::after {
-  content: "";
-  position: absolute;
-  inset: -1px -1px 0;
-  background:
-    linear-gradient(0deg, var(--aws-midnight), transparent 12%, transparent 92%, var(--aws-midnight)),
-    linear-gradient(90deg, var(--aws-midnight), transparent 10%, transparent 90%, var(--aws-midnight));
 }
 .strip {
   border-top: 1px solid #ffffff2b;
@@ -128,13 +121,16 @@
   }
   .copy h1 { font-size: clamp(49px, 6.3vw, 80px); }
   .description { font-size: clamp(16px, 1.45vw, 19px); }
-  .art { width: 125%; max-width: 47rem; margin: 0; }
   .strip { min-height: 82px; }
   .location { display: flex; gap: 7px; color: #b2c6de; font-size: 13px; font-weight: 450; }
   .social { gap: 24px; }
 }
 @media (min-width: 64rem) {
-  .main { min-height: clamp(33rem, 100svh - var(--site-header-height) - 94px, 44rem); }
+  .main {
+    min-height: clamp(33rem, 100svh - var(--site-header-height) - 94px, 44rem);
+    gap: 32px;
+    padding-block: 16px;
+  }
   .actions a { min-height: 52px; }
   .strip { min-height: 94px; }
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { ArrowDown, ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { REGISTRATION_URL } from "@/lib/constants";
 import { ClubSocialLinks } from "./ClubSocialLinks";
+import { HeroCloudCanvas } from "./HeroCloudCanvas";
 import styles from "./HeroSection.module.css";
 
 export function HeroSection() {
@@ -12,6 +12,7 @@ export function HeroSection() {
 
   return (
     <section id="home" className={styles.hero} aria-labelledby="club-heading">
+      <div aria-hidden="true" className="absolute inset-0 bg-aws-grid opacity-70 pointer-events-none" />
       <div className={styles.wrap}>
         <div className={styles.main}>
           <div className={styles.copy}>
@@ -29,11 +30,14 @@ export function HeroSection() {
               </a>
             </div>
           </div>
-          <picture className={styles.art}>
-            <source media="(max-width: 900px)" srcSet="/images/club-cloud-mobile.webp" />
-            <Image src="/images/club-cloud.webp" width={1536} height={1024}
-              loading="eager" fetchPriority="high" alt="" />
-          </picture>
+          <div className={styles.art} aria-hidden="true">
+            <HeroCloudCanvas />
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="-mt-6 lg:-mt-10 px-4 py-1.5 rounded-full bg-[#071426]/80 lg:backdrop-blur-xs border border-white/15 shadow-[0_0_30px_rgba(0,207,255,0.22)]">
+                <span className="text-xl sm:text-2xl font-black tracking-tight text-white">aws</span>
+              </div>
+            </div>
+          </div>
         </div>
         <div className={styles.strip}>
           <nav className={styles.social} aria-label={language === "id" ? "Komunitas klub" : "Club community"}>
