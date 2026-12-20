@@ -8,11 +8,11 @@ import { CLUB_EMAIL, KIT_URL, REGISTRATION_URL } from "@/lib/constants";
 import { publicLink } from "@/lib/publicRoutes";
 import { ClubWordmark } from "./ClubWordmark";
 import { SiteDialog } from "./SiteDialog";
-import { GitHubIcon, InstagramIcon, LinkedInIcon, YouTubeIcon } from "./BrandIcons";
+import { ClubSocialLinks } from "./ClubSocialLinks";
+import { GitHubIcon, LinkedInIcon, YouTubeIcon } from "./BrandIcons";
 import styles from "./Footer.module.css";
 
 const networks = [
-  ["instagram", "Instagram", InstagramIcon],
   ["linkedin", "LinkedIn", LinkedInIcon],
   ["github", "GitHub", GitHubIcon],
   ["youtube", "YouTube", YouTubeIcon],
@@ -115,15 +115,14 @@ export function Footer({ teamPage = false }: { teamPage?: boolean }) {
             aria-label={t.footer.backToTop} title={t.footer.backToTop}>
             <ArrowUp size={19} aria-hidden="true" />
           </button>
-          {!!social.length && (
-            <div className={styles.social}>
-              {social.map(([key, name, Icon]) => (
-                <a key={key} href={socialLinks[key]} target="_blank" rel="noopener noreferrer" aria-label={name}>
-                  <Icon className="size-5" />
-                </a>
-              ))}
-            </div>
-          )}
+          <div className={styles.social}>
+            <ClubSocialLinks />
+            {social.map(([key, name, Icon]) => (
+              <a key={key} href={socialLinks[key]} target="_blank" rel="noopener noreferrer" aria-label={name}>
+                <Icon className="size-5" />
+              </a>
+            ))}
+          </div>
           <p className={styles.disclosure}>{t.footer.disclosure}</p>
         </div>
       </div>
