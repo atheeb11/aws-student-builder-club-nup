@@ -472,6 +472,21 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
 .ws-locked{width:auto;gap:6px;justify-content:center;min-width:130px;font-size:12px}
 .ws-person .club-status{min-width:135px}
 .ws-person .club-btn{min-width:141px}
+.ws-account-actions{margin-left:auto;justify-content:flex-end;gap:16px}
+.ws-account-actions .club-link{min-height:44px;border-radius:6px}
+.ws-account-actions .club-link:hover{text-decoration:underline;text-underline-offset:3px}
+@media(min-width:960px){
+ .club-panel:has(.ws-resendable) .ws-person :is(.ws-account-actions,.ws-locked){min-width:270px;justify-content:flex-end}
+}
+@media(max-width:710px){
+ .ws-person.ws-resendable{display:grid;grid-template-columns:40px minmax(0,1fr) auto;row-gap:4px}
+ .ws-resendable>img{grid-row:1/3}
+ .ws-resendable .ws-title{display:contents}
+ .ws-resendable .ws-title small{grid-column:2/-1;grid-row:2}
+ .ws-resendable .club-status{grid-column:3;grid-row:1}
+ .ws-resendable .ws-account-actions{grid-column:1/-1;width:100%;justify-content:space-between;gap:6px;margin-top:7px}
+ .ws-resendable .ws-account-actions button{padding-inline:6px;gap:5px;font-size:12px}
+}
 .ws-preview{margin-bottom:18px}
 .ws-access-summary{font-size:13px;color:var(--muted);gap:8px 20px}
 .ws-stock{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
