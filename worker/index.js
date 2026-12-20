@@ -158,9 +158,11 @@ async function route(req,env,ctx){
    check(body?.revision===revision,409,'The workspace changed. Refresh the dashboard and try again.');
    const previous=state.committee;
    const next=operate(state,actor,body);
-   const kind=body.op==='kit.invite'?'kit':body.op==='member.add'?'receipt':null;
-   const jobs=body.op==='access'?activationNotices(previous,next,revision):
-     kind?[{kind,member:kind==='receipt'?body.member.id:body.id}]:[];
+   let jobs=[];
+   if(body.op==='access')jobs=activationNotices(previous,next,revision);
+   if(body.op==='access.resend')jobs=[{kind:'committee',member:body.id,resend:true}];
+   if(body.op==='kit.invite')jobs=[{kind:'kit',member:body.id}];
+   if(body.op==='member.add')jobs=[{kind:'receipt',member:body.member.id}];
    const version=await commit(next,revision,jobs);
    return json({state:projection(next,actor),revision:version});
  }

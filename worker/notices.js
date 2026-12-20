@@ -34,9 +34,14 @@ export function activationNotices(previous,state,revision){
 function noticeDetails(env,state,{kind,member}){
  if(kind==='committee'||kind==='committee_admin'){
   const officer=state.committee.find(c=>c.id===member);
-  if(!officer?.activationRevision||officer.status!=='active'||identify(officer.email,state).role!=='committee')return;
+  if(officer?.status!=='active')return;
+  const identity=identify(officer.email,state);
+  if(identity.role!=='committee'||identity.accountId!==officer.id)return;
   const admin=kind==='committee_admin';
-  return {address:admin?env.PRESIDENT_EMAIL:officer.email,tag:String(officer.activationRevision),number:admin?officer.email:officer.id};
+  // Officers activated before invitations existed have no activation revision.
+  // A later activation or address change replaces this marker automatically.
+  const tag=String(officer.activationRevision??'legacy');
+  return {address:admin?env.PRESIDENT_EMAIL:officer.email,tag,number:admin?officer.email:officer.id};
  }
  const m=state.members.find(m=>m.id===member);
  const tag=marker(state,m,kind);
@@ -45,13 +50,22 @@ function noticeDetails(env,state,{kind,member}){
 export async function queueWrite(env,state,revision,write,jobs,before=[]){
  const db=env.DB;
  await db.prepare(schema).run();
- const items=jobs.map(job=>{
+ const items=[];
+ for(const job of jobs){
   const notice=noticeDetails(env,state,job);
   check(notice&&university(notice.address),409,'Refresh and check the account before sending.');
-  return db.prepare(`INSERT INTO club_outbox (id,kind,member,address,marker,created,due)
+  // A pending invitation already has a stable delivery ID. Do not duplicate
+  // it while the original message is in flight or waiting for a retry.
+  if(job.resend){
+   const pending=await db.prepare(`SELECT id FROM club_outbox
+    WHERE kind=? AND member=? AND address=? AND marker=? AND created>? LIMIT 1`)
+    .bind(job.kind,job.member,notice.address,notice.tag,time()-604800).first();
+   check(!pending,409,'A dashboard email is already queued for this address. Delivery retries automatically.');
+  }
+  items.push(db.prepare(`INSERT INTO club_outbox (id,kind,member,address,marker,created,due)
    SELECT ?,?,?,?,?,?,? WHERE COALESCE((SELECT revision FROM club WHERE id=1),0)=?`)
-   .bind(crypto.randomUUID(),job.kind,job.member,notice.address,notice.tag,time(),time(),revision);
- });
+   .bind(crypto.randomUUID(),job.kind,job.member,notice.address,notice.tag,time(),time(),revision));
+ }
  // A failed optimistic lock must not generate mail. All statements run together.
  const results=await db.batch([...before,...items,write]);
  return results.at(-1);

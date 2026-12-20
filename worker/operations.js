@@ -1,4 +1,4 @@
-import {check,projection,update} from './access.js';
+import {check,identify,projection,update} from './access.js';
 import {permits,isPresident,presidentId,kitReady,requests} from '../src/lib/permissions.ts';
 
 const id=()=>crypto.randomUUID();
@@ -233,6 +233,17 @@ export function operate(state,a,b){
   check(permits(a,'announcements','publish'));
   const row={id:id(),title:text(b.title),body:text(b.description,3000),authorName:a.fullName,createdAt:stamp(),audience:'all_committee',pinned:false};
   state.announcements.unshift(row);alert(state,'all',row.title,row.body,'announcement');audit(state,a,'PUBLISH',row.id,row.title);
+ }else if(b.op==='access.resend'){
+  check(isPresident(a)&&b.id!==a.id);
+  const person=state.committee.find(c=>c.id===b.id);
+  check(person,404,'Unknown committee account.');
+  const identity=identify(person.email,state);
+  check(person.status==='active'&&identity.role==='committee'&&identity.accountId===person.id,
+   409,'Only active committee members who can sign in can receive a dashboard link.');
+  check(person.email===b.expectedEmail,409,'The university email changed. Refresh and check the address again.');
+  const last=state.auditLogs.find(row=>row.action==='RESEND_COMMITTEE_LINK'&&row.target===person.id);
+  check(!last||Date.now()-Date.parse(last.timestamp)>=60000,429,'Please wait one minute between resends to this officer.');
+  audit(state,a,'RESEND_COMMITTEE_LINK',person.id,'Dashboard email queued for '+person.fullName);
  }else if(b.op==='access'){
   check(isPresident(a)&&b.id!==a.id);
   const person=state.committee.find(c=>c.id===b.id);
