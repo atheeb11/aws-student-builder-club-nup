@@ -76,6 +76,8 @@ export function ImpactSection() {
     (m) => m.verified && m.value > 0
   );
 
+  if (!verifiedMetrics.length) return null;
+
   return (
     <section
       id="impact"
@@ -102,7 +104,6 @@ export function ImpactSection() {
           </p>
         </div>
 
-        {verifiedMetrics.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
             {verifiedMetrics.map((metric, idx) => (
               <motion.div
@@ -130,19 +131,6 @@ export function ImpactSection() {
               </motion.div>
             ))}
           </div>
-        ) : (
-          <div className="max-w-2xl mx-auto p-8 rounded-2xl bg-[#071426]/85 border border-white/10 text-center space-y-3">
-            <div className="w-12 h-12 mx-auto rounded-xl bg-[#FF9900]/15 border border-[#FF9900]/30 flex items-center justify-center">
-              <ShieldCheck className="w-6 h-6 text-[#FF9900]" />
-            </div>
-            <h3 className="text-lg font-bold text-white">
-              {t.impact.pendingNoticeTitle}
-            </h3>
-            <p className="text-sm text-[#B6C2D1] leading-relaxed">
-              {t.impact.pendingNoticeDesc}
-            </p>
-          </div>
-        )}
       </div>
     </section>
   );

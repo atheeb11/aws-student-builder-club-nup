@@ -171,7 +171,7 @@ export const OFFICIAL_COMMITTEE_SEED: CommitteeAccount[] = [
     posterUrl: "/images/team/1.jpg",
     studyProgram: "Nusa Putra University",
     status: "pending_activation",
-    mfaEnabled: true,
+    mfaEnabled: false,
     isCoordinator: true,
     responsibilities: [
       "Overall club leadership and strategic direction",

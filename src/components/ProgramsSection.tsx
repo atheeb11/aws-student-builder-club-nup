@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Clock, Layers, X } from "lucide-react";
+import { SiteDialog } from "./SiteDialog";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
 import { ProgramItem } from "@/types/club";
@@ -106,7 +107,7 @@ export function ProgramsSection() {
           {data.programs.map((program, idx) => (
             <motion.article
               key={program.id}
-              initial={{ opacity: 0, y: 24 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.45, delay: idx * 0.06 }}
@@ -131,7 +132,7 @@ export function ProgramsSection() {
                       border: `1px solid ${program.accentColor}40`,
                     }}
                   >
-                    {program.difficulty}
+                    {t.programs.levels[program.difficulty]}
                   </span>
                   <span className="text-[11px] font-mono text-[#B6C2D1]">
                     {program.serviceTag}
@@ -173,21 +174,10 @@ export function ProgramsSection() {
       </div>
 
       {/* Detailed Program Modal */}
-      <AnimatePresence>
-        {selectedProgram && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#030B17]/80 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setSelectedProgram(null)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 16 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl rounded-2xl bg-[#071426] border border-white/15 shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto"
+      {selectedProgram && (
+        <SiteDialog title={selectedProgram.title[language]} close={() => setSelectedProgram(null)}>
+            <div
+              className="w-full max-w-2xl rounded-2xl bg-[#071426] border border-white/15  overflow-hidden"
             >
               <div
                 className="h-1.5 w-full"
@@ -204,7 +194,7 @@ export function ProgramsSection() {
                           color: selectedProgram.accentColor,
                         }}
                       >
-                        {selectedProgram.difficulty}
+                        {t.programs.levels[selectedProgram.difficulty]}
                       </span>
                       <span className="text-xs text-[#B6C2D1] flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
@@ -282,10 +272,9 @@ export function ProgramsSection() {
                   </a>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+        </SiteDialog>
+      )}
     </section>
   );
 }

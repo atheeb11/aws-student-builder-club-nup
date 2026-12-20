@@ -1,9 +1,10 @@
 "use client";
 
+import { publicLink } from "@/lib/publicRoutes";
 import React, { useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Eye, Target, Camera } from "lucide-react";
+import { ChevronDown, Eye, Target, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
 
@@ -61,17 +62,18 @@ export function AboutSection() {
   const [openMission, setOpenMission] = useState(false);
 
   const aboutPhotoUrl = data.settings.aboutPhotoUrl?.trim();
+  const portraits = data.team.filter(member => member.photoUrl);
 
   return (
     <section
       id="about"
-      className="relative py-24 sm:py-28 bg-white text-[#232F3E] bg-aws-grid-light"
+      className="relative overflow-x-clip py-24 sm:py-28 bg-white text-[#232F3E] bg-aws-grid-light"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          {/* Left Column: Original Team Photograph without borders/frames/overlays */}
+          {/* Left Column: Club photographs */}
           <motion.div
-            initial={{ opacity: 0, x: -24 }}
+            initial={false}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.6 }}
@@ -85,56 +87,45 @@ export function AboutSection() {
                 className="w-full h-auto block object-cover"
               />
             ) : (
-              <div className="bg-[#F3F6F9] p-8 sm:p-10 rounded-2xl flex flex-col items-center text-center space-y-6">
-                <div className="flex items-center justify-center gap-6 flex-wrap">
-                  <div className="relative w-24 h-24">
-                    <Image
-                      src="/images/aws-sbc-logo.png"
-                      alt="AWS Student Builder Club Logo"
-                      fill
-                      sizes="96px"
-                      className="object-contain"
-                    />
-                  </div>
-                  <div className="h-12 w-px bg-[#232F3E]/15 hidden sm:block" />
-                  <div className="relative w-44 h-16">
-                    <Image
-                      src="/images/nusa-putra-logo.jpg"
-                      alt="Nusa Putra University Logo"
-                      fill
-                      sizes="176px"
-                      className="object-contain"
-                    />
-                  </div>
+              <figure className="mx-auto max-w-xl">
+                <div className="flex items-center gap-5 mb-5">
+                  <Image src="/images/aws-sbc-logo.png" alt="AWS Student Builder Club" width={76} height={76} className="h-16 w-16 object-contain" />
+                  <span aria-hidden="true" className="w-px h-10 bg-slate-200" />
+                  <Image src="/images/nusa-putra-logo.jpg" alt="Nusa Putra University" width={170} height={72} className="h-14 w-36 object-contain" />
                 </div>
-                <div className="space-y-2 max-w-md">
-                  <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0972D3]">
-                    <Camera className="w-4 h-4" />
-                    <span>{t.about.photoPlaceholderTitle}</span>
-                  </div>
-                  <p className="text-sm text-[#232F3E]/75">
-                    {t.about.photoPlaceholderSub}
-                  </p>
+                <div className="grid grid-cols-5 gap-1 sm:gap-2">
+                  {portraits.map(member => (
+                    <Image key={member.id}
+                      src={member.photoUrl!.replace("/images/team/", "/images/portraits/")}
+                      width={150} height={190} alt={member.fullName}
+                      className="aspect-[4/5] w-full rounded-sm object-cover object-top" />
+                  ))}
                 </div>
-              </div>
+                <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <span className="text-slate-600">{t.about.teamCaption}</span>
+                  <a href={publicLink("team")} className="inline-flex items-center gap-2 font-semibold text-[#085FAE] hover:underline">
+                    {t.about.teamLink} <ArrowRight size={16} />
+                  </a>
+                </figcaption>
+              </figure>
             )}
           </motion.div>
 
           {/* Right Column: Narrative, 3 Benefits, Expandable Vision & Mission */}
           <motion.div
-            initial={{ opacity: 0, x: 24 }}
+            initial={false}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.6 }}
             className="lg:col-span-6 space-y-8"
           >
             <div className="space-y-4">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-[#0972D3]/10 text-[#0972D3] text-xs font-bold uppercase tracking-widest">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-[#0972D3]/10 text-[#065898] text-xs font-bold uppercase tracking-widest">
                 {t.about.badge}
               </span>
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#071426] leading-[1.12]">
                 {t.about.headingLine1}
-                <span className="block text-[#FF9900] mt-1">
+                <span className="block text-[#075C9F] mt-1">
                   {t.about.headingLine2}
                 </span>
               </h2>

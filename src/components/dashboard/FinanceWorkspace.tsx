@@ -10,40 +10,25 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  CheckCircle2,
-  Coins,
-  Plus,
-  Receipt,
-  ShieldAlert,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
-import { formatIDR, useEnterprise } from "@/context/EnterpriseContext";
-import { CommitteeAccount, FinanceRecord } from "@/types/enterprise";
+import {Plus,ChevronRight} from "lucide-react";
+import {formatIDR,formatJakartaDate,useEnterprise} from "@/context/EnterpriseContext";
+import {isPresident,permits} from "@/lib/permissions";
+import type {CommitteeAccount} from "@/types/enterprise";
+import {data,Field,Panel,Popup,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
 
-export function FinanceWorkspace({
-  account,
-  readOnlyRequestMode = false,
-}: {
-  account: CommitteeAccount;
-  readOnlyRequestMode?: boolean;
-}) {
-  const { state, updateState, logAudit, pushNotification, darkMode } =
-    useEnterprise();
-
-  const [title, setTitle] = useState("");
-  const [type, setType] = useState<"income" | "expense">("expense");
-  const [category, setCategory] =
-    useState<FinanceRecord["category"]>("Event Budget");
-  const [amount, setAmount] = useState("");
-  const [receiptUrl, setReceiptUrl] = useState("");
-  const [notes, setNotes] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
-
-  const isPresident = account.accessLevel === "super_admin";
-  const isTreasurer = account.accessLevel === "financial_management";
-
+export function FinanceWorkspace({account:a}:{account:CommitteeAccount}){
+  const {state}=useEnterprise();
+  const save=useSave();
+  const [active,show]=useState("");
+  const current=state.finances.find(f=>f.id===active);
+  const admin=isPresident(a),treasurer=permits(a,"finances","edit")&&!admin;
+  const ledger=permits(a,"finances");
+  const canReview=current&&(admin||treasurer)&&current.requestedById!==a.id;
+  const next=current?.status==="submitted"&&treasurer?"treasurer_reviewed":current?.status==="treasurer_reviewed"&&admin?"president_approved":current?.status==="president_approved"?"completed":"";
+  const [decision,select]=useState("");
+  const close=()=>{show("");select("");save.clear();};
+  const labels:Record<string,string>={treasurer_reviewed:"Complete treasurer review",president_approved:"Approve as president",completed:"Mark completed",rejected:"Reject request"};
+  const nameOf=(id:string)=>state.committee.find(c=>c.id===id)?.fullName;
   const totals = useMemo(() => {
     const completed = state.finances.filter((f) => f.status === "completed");
     const income = completed
@@ -80,160 +65,14 @@ export function FinanceWorkspace({
     return [...map.values()];
   }, [state.finances]);
 
-  const submitRequest = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg("");
-    const num = Number(amount);
-    if (!title.trim() || !num || num <= 0) {
-      setErrorMsg("Provide a valid title and IDR amount.");
-      return;
-    }
 
-    const record: FinanceRecord = {
-      id: `FIN-${Date.now().toString().slice(-5)}`,
-      title: title.trim(),
-      type,
-      category,
-      amountIDR: num,
-      teamId: account.teamId,
-      requestedById: account.id,
-      requestedByName: account.fullName,
-      status: "submitted",
-      receiptUrl: receiptUrl.trim() || undefined,
-      notes: notes.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    };
-
-    updateState((prev) => ({
-      ...prev,
-      finances: [record, ...prev.finances],
-    }));
-    logAudit("SUBMIT_FINANCE_REQUEST", record.id, `${record.title} (${formatIDR(num)})`);
-    pushNotification(
-      "AWS-NPU-EXE-004",
-      "New Financial Request",
-      `${account.fullName} submitted ${record.title} (${formatIDR(num)})`,
-      "finance"
-    );
-    setTitle("");
-    setAmount("");
-    setReceiptUrl("");
-    setNotes("");
-  };
-
-  const advanceWorkflow = (
-    item: FinanceRecord,
-    action: "treasurer_review" | "president_approve" | "complete" | "reject"
-  ) => {
-    setErrorMsg("");
-    if (
-      item.requestedById === account.id &&
-      (action === "treasurer_review" || action === "president_approve")
-    ) {
-      setErrorMsg(
-        "Segregation of duties: You cannot approve your own financial request."
-      );
-      return;
-    }
-
-    updateState((prev) => ({
-      ...prev,
-      finances: prev.finances.map((f) => {
-        if (f.id !== item.id) return f;
-        if (action === "treasurer_review") {
-          return {
-            ...f,
-            status: "treasurer_reviewed",
-            reviewedByTreasurerId: account.id,
-          };
-        }
-        if (action === "president_approve") {
-          return {
-            ...f,
-            status: "president_approved",
-            approvedByPresidentId: account.id,
-          };
-        }
-        if (action === "complete") {
-          return { ...f, status: "completed" };
-        }
-        return { ...f, status: "rejected" };
-      }),
-    }));
-
-    logAudit("FINANCE_WORKFLOW", item.id, `${action} by ${account.fullName}`);
-    pushNotification(
-      item.requestedById,
-      "Financial Request Updated",
-      `${item.title}: ${action.replace("_", " ")}`,
-      "finance"
-    );
-  };
-
-  const cardClass = darkMode
-    ? "bg-[#071426] border-white/10 text-white"
-    : "bg-white border-[#232F3E]/12 text-[#232F3E]";
-  const innerClass = darkMode
-    ? "bg-[#030B17] border-white/15 text-white"
-    : "bg-[#F3F6F9] border-[#232F3E]/15 text-[#232F3E]";
-
-  return (
-    <div className="space-y-6">
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className={`p-5 rounded-2xl border ${cardClass}`}>
-          <div className="flex items-center justify-between text-xs opacity-75">
-            <span>Available Balance</span>
-            <Coins className="w-4 h-4 text-[#FF9900]" />
-          </div>
-          <div className="text-2xl font-extrabold mt-2">
-            {formatIDR(totals.balance)}
-          </div>
-        </div>
-        <div className={`p-5 rounded-2xl border ${cardClass}`}>
-          <div className="flex items-center justify-between text-xs opacity-75">
-            <span>Total Income</span>
-            <TrendingUp className="w-4 h-4 text-[#037F0C]" />
-          </div>
-          <div className="text-2xl font-extrabold mt-2 text-emerald-400">
-            {formatIDR(totals.income)}
-          </div>
-        </div>
-        <div className={`p-5 rounded-2xl border ${cardClass}`}>
-          <div className="flex items-center justify-between text-xs opacity-75">
-            <span>Total Expenses</span>
-            <TrendingDown className="w-4 h-4 text-[#D13212]" />
-          </div>
-          <div className="text-2xl font-extrabold mt-2 text-red-400">
-            {formatIDR(totals.expenses)}
-          </div>
-        </div>
-        <div className={`p-5 rounded-2xl border ${cardClass}`}>
-          <div className="flex items-center justify-between text-xs opacity-75">
-            <span>Pending Workflow</span>
-            <Receipt className="w-4 h-4 text-[#00CFFF]" />
-          </div>
-          <div className="text-2xl font-extrabold mt-2">{totals.pending}</div>
-        </div>
-      </div>
-
-      {errorMsg && (
-        <div className="p-3.5 rounded-xl bg-[#D13212]/15 border border-[#D13212]/40 text-xs text-red-200 flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {/* Cash Flow Chart */}
-      <div className={`p-5 rounded-2xl border ${cardClass}`}>
-        <h3 className="text-sm font-bold mb-4">
-          Monthly Cash Flow (Indonesian Rupiah — IDR)
-        </h3>
-        {monthlyData.length === 0 ? (
-          <div className="h-44 flex items-center justify-center text-xs opacity-70">
-            No completed financial transactions recorded yet.
-          </div>
-        ) : (
+  return <div className="club-directory">
+   <div className="ws-between"><small>Amounts in Indonesian rupiah</small><div className="club-actions">{save.refresh}
+   {permits(a,"finances","create")&&<button className="club-btn primary" onClick={()=>{save.clear();show("new")}}><Plus size={16}/>New request</button>}</div></div>
+   {!active&&save.feedback}
+   {ledger&&<>
+   <section className="ws-stock club-panel">{Object.entries(totals).map(([k,v])=><div key={k}><div><small>{k==="pending"?"Open requests":k==="balance"?"Balance":k==="income"?"Income":"Expenses"}</small><b>{k==="pending"?v:formatIDR(v)}</b></div></div>)}</section>
+   {!!monthlyData.length&&<Panel title="Monthly cash flow">
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyData}>
@@ -246,170 +85,39 @@ export function FinanceWorkspace({
               </BarChart>
             </ResponsiveContainer>
           </div>
-        )}
-      </div>
 
-      {/* Submit Budget / Reimbursement / Sponsorship Request */}
-      <form
-        onSubmit={submitRequest}
-        className={`p-5 rounded-2xl border space-y-3 ${cardClass}`}
-      >
-        <h3 className="text-sm font-bold">
-          {readOnlyRequestMode
-            ? "Submit Budget / Reimbursement Request"
-            : "Record Transaction / Submit Financial Request"}
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          <input
-            required
-            placeholder="Description / Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className={`px-3 py-2 rounded-lg border ${innerClass}`}
-          />
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value as "income" | "expense")}
-            className={`px-3 py-2 rounded-lg border ${innerClass}`}
-          >
-            <option value="expense">Expense / Budget</option>
-            <option value="income">Income / Sponsorship</option>
-          </select>
-          <select
-            value={category}
-            onChange={(e) =>
-              setCategory(e.target.value as FinanceRecord["category"])
-            }
-            className={`px-3 py-2 rounded-lg border ${innerClass}`}
-          >
-            <option value="Event Budget">Event Budget</option>
-            <option value="Division Budget">Division Budget</option>
-            <option value="Sponsorship">Sponsorship</option>
-            <option value="Reimbursement">Reimbursement</option>
-            <option value="Operations">Operations</option>
-          </select>
-          <input
-            required
-            type="number"
-            min={1000}
-            placeholder="Amount (IDR)"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className={`px-3 py-2 rounded-lg border ${innerClass}`}
-          />
-          <input
-            type="url"
-            placeholder="Receipt / Invoice URL (optional)"
-            value={receiptUrl}
-            onChange={(e) => setReceiptUrl(e.target.value)}
-            className={`sm:col-span-2 px-3 py-2 rounded-lg border ${innerClass}`}
-          />
-          <input
-            placeholder="Notes"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            className={`px-3 py-2 rounded-lg border ${innerClass}`}
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#FF9900] text-[#030B17] font-extrabold cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Submit Request</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Transactions & Approval Trail */}
-      <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
-        <div className="p-4 border-b border-white/10 font-bold text-sm">
-          Financial Audit Trail
-        </div>
-        {state.finances.length === 0 ? (
-          <div className="p-8 text-center text-xs opacity-70">
-            No financial requests or transactions yet.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="border-b border-white/10 opacity-70">
-                <tr>
-                  <th className="px-4 py-3">ID</th>
-                  <th className="px-4 py-3">Title</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Requested By</th>
-                  <th className="px-4 py-3">Stage</th>
-                  <th className="px-4 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {state.finances.map((f) => (
-                  <tr key={f.id}>
-                    <td className="px-4 py-3 font-mono">{f.id}</td>
-                    <td className="px-4 py-3 font-bold">{f.title}</td>
-                    <td className="px-4 py-3">{f.category}</td>
-                    <td
-                      className={`px-4 py-3 font-bold ${
-                        f.type === "income" ? "text-emerald-400" : "text-[#FF9900]"
-                      }`}
-                    >
-                      {f.type === "income" ? "+" : "-"}
-                      {formatIDR(f.amountIDR)}
-                    </td>
-                    <td className="px-4 py-3">{f.requestedByName}</td>
-                    <td className="px-4 py-3 uppercase text-[10px] font-bold">
-                      {f.status.replace("_", " ")}
-                    </td>
-                    <td className="px-4 py-3 flex flex-wrap gap-1.5">
-                      {f.status === "submitted" && (isTreasurer || isPresident) && (
-                        <button
-                          type="button"
-                          onClick={() => advanceWorkflow(f, "treasurer_review")}
-                          className="px-2.5 py-1 rounded bg-[#0972D3] text-white text-[10px] font-bold cursor-pointer"
-                        >
-                          Treasurer Review
-                        </button>
-                      )}
-                      {f.status === "treasurer_reviewed" && isPresident && (
-                        <button
-                          type="button"
-                          onClick={() => advanceWorkflow(f, "president_approve")}
-                          className="px-2.5 py-1 rounded bg-[#FF9900] text-[#030B17] text-[10px] font-bold cursor-pointer"
-                        >
-                          President Approve
-                        </button>
-                      )}
-                      {f.status === "president_approved" &&
-                        (isTreasurer || isPresident) && (
-                          <button
-                            type="button"
-                            onClick={() => advanceWorkflow(f, "complete")}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#037F0C] text-white text-[10px] font-bold cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>Mark Paid</span>
-                          </button>
-                        )}
-                      {f.status !== "completed" &&
-                        f.status !== "rejected" &&
-                        (isTreasurer || isPresident) && (
-                          <button
-                            type="button"
-                            onClick={() => advanceWorkflow(f, "reject")}
-                            className="px-2.5 py-1 rounded bg-[#D13212]/25 text-red-300 text-[10px] font-bold cursor-pointer"
-                          >
-                            Reject
-                          </button>
-                        )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+   </Panel>}</>}
+   <Panel title={ledger?"Finance requests":"My requests"}>
+    {state.finances.map(f=><button className="ws-row" key={f.id} onClick={()=>{save.clear();show(f.id)}}>
+      <span className="ws-title"><strong>{f.title}</strong><small>{f.requestedByName} · {f.category} · {formatJakartaDate(f.createdAt)}</small></span>
+      <b>{f.type==="income"?"+":"−"}{formatIDR(f.amountIDR)}</b><StateLabel value={f.status}/><ChevronRight size={15}/>
+    </button>)}
+    {!state.finances.length&&<p className="club-empty">No finance requests yet.</p>}
+   </Panel>
+   {active&&<Popup title={current?"Finance request":"New request"} close={close} busy={save.saving}>
+    {current?<><div className="ws-snapshot"><b>{current.title} · {formatIDR(current.amountIDR)}</b><small>{current.requestedByName} · {current.category}</small><StateLabel value={current.status}/></div>
+    <p>{current.notes}</p>{current.receiptUrl?.startsWith("https://")&&<a className="club-link" href={current.receiptUrl} target="_blank" rel="noreferrer">View receipt</a>}
+    {current.reviewedByTreasurerId&&<p>Treasurer review · {nameOf(current.reviewedByTreasurerId)}</p>}
+    {current.approvedByPresidentId&&<p>Approved by · {nameOf(current.approvedByPresidentId)}</p>}
+    {canReview&&current.status!=="completed"&&current.status!=="rejected"&&<form onSubmit={async e=>{
+      e.preventDefault();if(await save.run({op:"finance.review",id:current.id,status:decision},"Request updated.")){show("");select("");}
+    }}><label>Next step<select required value={decision} onChange={e=>select(e.target.value)}><option value="">Choose an action</option>{next&&<option value={next}>{labels[next]}</option>}
+     {current.status!=="president_approved"&&<option value="rejected">Reject request</option>}</select></label>
+     {decision&&<SaveButton busy={save.saving} text={labels[decision]}/>}</form>}
+    </>:<form onSubmit={async e=>{
+     e.preventDefault();const f=data(e.currentTarget);
+     if(await save.run({...f,op:"finance.create",amount:Number(f.amount)},"Sent for treasurer review."))show("");
+    }}>
+     <Field label="Request title" name="title"/>
+     <Field label="Type" name="type" choices={[["expense","Expense"],["income","Income"]]}/>
+     <Field label="Category" name="category" choices={["Event Budget","Division Budget","Sponsorship","Reimbursement","Operations"].map(k=>[k,k])}/>
+     <Field name="amount" kind="number" label="Amount in IDR"/>
+     <Field name="receiptUrl" kind="url" label="Receipt link (optional)" limit={1500} optional/>
+     <Field name="notes" kind="textarea" label="Notes (optional)" limit={1200} optional/>
+     <small>Requests need independent treasurer and president reviews. Neither can review their own request.</small>
+     <SaveButton busy={save.saving} text="Submit request"/>
+    </form>}
+    {save.feedback}
+   </Popup>}
+  </div>;
 }

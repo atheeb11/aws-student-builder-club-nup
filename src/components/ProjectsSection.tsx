@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { GitHubIcon } from "./BrandIcons";
+import { SiteDialog } from "./SiteDialog";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
 import { PROJECT_CATEGORIES } from "@/lib/constants";
@@ -192,21 +193,10 @@ export function ProjectsSection() {
       </div>
 
       {/* Project Detail Modal */}
-      <AnimatePresence>
-        {selectedProject && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#030B17]/85 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setSelectedProject(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl rounded-2xl bg-[#071426] border border-white/15 p-6 sm:p-8 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
+      {selectedProject && (
+        <SiteDialog title={selectedProject.title} close={() => setSelectedProject(null)}>
+            <div
+              className="w-full max-w-2xl rounded-2xl bg-[#071426] border border-white/15 p-6 sm:p-8  space-y-5 "
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -218,6 +208,7 @@ export function ProjectsSection() {
                   </h3>
                 </div>
                 <button
+                  aria-label={t.programs.closeBtn}
                   type="button"
                   onClick={() => setSelectedProject(null)}
                   className="p-2 rounded-lg text-[#B6C2D1] hover:text-white hover:bg-white/10 cursor-pointer"
@@ -297,10 +288,9 @@ export function ProjectsSection() {
                   </a>
                 )}
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+        </SiteDialog>
+      )}
     </section>
   );
 }

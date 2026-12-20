@@ -82,7 +82,6 @@ export interface CommitteeAccount {
   phone?: string;
   status: AccountStatus;
   mfaEnabled: boolean;
-  passwordHash?: string;
   isCoordinator?: boolean;
   responsibilities: string[];
   permissions: Partial<Record<DashboardModule, PermissionAction[]>>;
@@ -91,7 +90,7 @@ export interface CommitteeAccount {
 }
 
 export type MemberVerificationStatus = "pending" | "approved" | "rejected" | "resubmit_required";
-export type MembershipStatus = "pending" | "active" | "suspended";
+export type MembershipStatus = "pending" | "active" | "rejected" | "resubmit_required" | "suspended";
 export type BuilderKitStatus = "not_eligible" | "eligible" | "invited" | "registered" | "collected";
 
 export interface ClubMemberRecord {
@@ -176,6 +175,8 @@ export type ApprovalType =
 export type ApprovalDecision = "pending" | "approved" | "rejected" | "revision_required";
 
 export interface ApprovalItem {
+  eventId?: string;
+  taskId?: string;
   id: string;
   type: ApprovalType;
   title: string;
@@ -195,6 +196,8 @@ export interface ApprovalItem {
 export type EventLifecycleStatus =
   | "draft"
   | "submitted"
+  | "rejected"
+  | "revision_required"
   | "reviewed"
   | "approved"
   | "published"
@@ -294,6 +297,8 @@ export interface BuilderKitDistribution {
   registrationNumber: string;
   status: BuilderKitStatus;
   invitedAt?: string;
+  registeredAt?: string;
+  adjustedStock?: boolean;
   collectedAt?: string;
   verifiedBy?: string;
 }
@@ -352,6 +357,8 @@ export interface EnterpriseState {
   certificates: CertificateRecord[];
   builderKitInventory: number;
   kitDistributions: BuilderKitDistribution[];
+  kitRoster?: (Pick<ClubMemberRecord,"id"|"fullName"|"registrationNumber"|"builderKitStatus">&{own?:boolean})[];
+  kitFormUrl?: string;
   messages: InternalMessage[];
   announcements: EnterpriseAnnouncement[];
   notifications: NotificationItem[];

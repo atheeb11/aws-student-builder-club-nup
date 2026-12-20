@@ -39,3 +39,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/dist/
+.wrangler/
+
+/pages/
+.dev.vars*
+
+# Local release archives and database copies
+/club-deploy*.zip
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm

@@ -1,9 +1,10 @@
 "use client";
 
+import {useSave} from "./WorkspaceUI";
 import React, { useMemo, useState } from "react";
 import { Hash, Megaphone, Search, Send, User } from "lucide-react";
 import { formatJakartaDate, useEnterprise } from "@/context/EnterpriseContext";
-import { CommitteeAccount, InternalMessage } from "@/types/enterprise";
+import { CommitteeAccount } from "@/types/enterprise";
 
 const CHANNELS = [
   { id: "executive", label: "Executive Channel" },
@@ -16,7 +17,7 @@ const CHANNELS = [
 ];
 
 export function CommunicationHub({ account }: { account: CommitteeAccount }) {
-  const { state, updateState, pushNotification, darkMode } = useEnterprise();
+  const { state, hasPermission, darkMode } = useEnterprise();
   const [activeChannel, setActiveChannel] = useState<string>(account.teamId);
   const [msgText, setMsgText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -34,27 +35,11 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
     });
   }, [state.messages, activeChannel, searchQuery]);
 
-  const sendMessage = (e: React.FormEvent) => {
+  const save=useSave();
+  const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!msgText.trim()) return;
-    const msg: InternalMessage = {
-      id: `MSG-${Date.now()}`,
-      channelId: activeChannel,
-      senderId: account.id,
-      senderName: account.fullName,
-      senderPortrait: account.portraitUrl,
-      text: msgText.trim(),
-      readBy: [account.id],
-      createdAt: new Date().toISOString(),
-    };
-    updateState((prev) => ({ ...prev, messages: [...prev.messages, msg] }));
-    pushNotification(
-      "all",
-      `New message in ${activeChannel}`,
-      `${account.fullName}: ${msg.text.slice(0, 60)}`,
-      "announcement"
-    );
-    setMsgText("");
+    if(!msgText.trim())return;
+    if(await save.run({op:"message",text:msgText,channelId:activeChannel},""))setMsgText("");
   };
 
   const cardClass = darkMode
@@ -72,7 +57,7 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-65">
             Operational Team Channels
           </div>
-          {CHANNELS.map((ch) => (
+          {CHANNELS.filter(ch => ch.id === account.teamId || account.accessLevel === "super_admin").map((ch) => (
             <button
               key={ch.id}
               type="button"
@@ -95,7 +80,7 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
           </div>
           <div className="max-h-56 overflow-y-auto space-y-1">
             {state.committee
-              .filter((c) => c.id !== account.id)
+              .filter((c) => c.id !== account.id && c.status==="active")
               .map((peer) => {
                 const dmId = [account.id, peer.id].sort().join(":");
                 const channelId = `dm:${dmId}`;
@@ -183,7 +168,8 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
           )}
         </div>
 
-        <form
+        {save.feedback}
+        {hasPermission("messages","create")&&<form
           onSubmit={sendMessage}
           className="p-3 border-t border-white/10 flex items-center gap-2"
         >
@@ -191,17 +177,17 @@ export function CommunicationHub({ account }: { account: CommitteeAccount }) {
             type="text"
             value={msgText}
             onChange={(e) => setMsgText(e.target.value)}
-            placeholder="Write a message or @mention a committee member..."
-            className={`flex-1 px-3.5 py-2.5 rounded-xl border text-xs ${innerClass}`}
+            placeholder="Write a message" maxLength={3000} disabled={save.saving}
+            className={`min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border text-xs ${innerClass}`}
           />
           <button
-            type="submit"
+            type="submit" disabled={save.saving}
             className="px-4 py-2.5 rounded-xl bg-[#FF9900] text-[#030B17] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Send</span>
           </button>
-        </form>
+        </form>}
       </div>
     </div>
   );

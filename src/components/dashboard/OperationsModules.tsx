@@ -1,716 +1,108 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  CheckCircle2,
-  FileText,
-  Gift,
-  Plus,
-  QrCode,
-  ShieldCheck,
-  XCircle,
-} from "lucide-react";
-import { formatIDR, formatJakartaDate, useEnterprise } from "@/context/EnterpriseContext";
-import {
-  ApprovalDecision,
-  CommitteeAccount,
-  EnterpriseEvent,
-  EventLifecycleStatus,
-} from "@/types/enterprise";
+import {useState} from "react";
+import {Plus,ArrowUpRight,CalendarDays} from "lucide-react";
+import {formatJakartaDate,formatIDR,useEnterprise} from "@/context/EnterpriseContext";
+import type {CommitteeAccount} from "@/types/enterprise";
+import {isPresident,permits} from "@/lib/permissions";
+import {data,Field,human,Panel,Popup,SaveButton,StateLabel,useSave} from "./WorkspaceUI";
 
-export function ApprovalCenterModule({ account }: { account: CommitteeAccount }) {
-  const { state, updateState, logAudit, pushNotification, darkMode } =
-    useEnterprise();
-  const [commentMap, setCommentMap] = useState<Record<string, string>>({});
-
-  const decide = (id: string, decision: ApprovalDecision) => {
-    const note = commentMap[id] || "";
-    const target = state.approvals.find((a) => a.id === id);
-    updateState((prev) => ({
-      ...prev,
-      approvals: prev.approvals.map((a) =>
-        a.id === id
-          ? {
-              ...a,
-              decision,
-              reviewerId: account.id,
-              reviewerComment: note,
-              updatedAt: new Date().toISOString(),
-              history: [
-                ...a.history,
-                {
-                  action: decision,
-                  actor: account.fullName,
-                  timestamp: new Date().toISOString(),
-                  note,
-                },
-              ],
-            }
-          : a
-      ),
-    }));
-    if (target) {
-      logAudit("APPROVAL_DECISION", id, `${decision} on ${target.title}`);
-      pushNotification(
-        target.submittedById,
-        `Submission ${decision.replace("_", " ")}`,
-        `${target.title}: ${note || decision}`,
-        "approval"
-      );
-    }
-  };
-
-  const cardClass = darkMode
-    ? "bg-[#071426] border-white/10 text-white"
-    : "bg-white border-[#232F3E]/12 text-[#232F3E]";
-  const innerClass = darkMode
-    ? "bg-[#030B17] border-white/10 text-white"
-    : "bg-[#F3F6F9] border-[#232F3E]/10 text-[#232F3E]";
-
-  return (
-    <div className="space-y-4">
-      {state.approvals.length === 0 ? (
-        <div className={`p-10 rounded-2xl border text-center space-y-2 ${cardClass}`}>
-          <ShieldCheck className="w-8 h-8 mx-auto text-[#FF9900]" />
-          <div className="font-bold text-sm">Approval Queue Clear</div>
-          <p className="text-xs opacity-75">
-            Pending proposals, task submissions, meeting minutes, and design
-            requests from committee teams will appear here.
-          </p>
-        </div>
-      ) : (
-        state.approvals.map((item) => (
-          <div
-            key={item.id}
-            className={`p-5 rounded-2xl border space-y-3 ${cardClass}`}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <span className="px-2.5 py-0.5 rounded bg-[#0972D3]/20 text-[#00CFFF] text-[10px] font-bold uppercase">
-                  {item.type.replace("_", " ")}
-                </span>
-                <h3 className="text-base font-bold mt-1.5">{item.title}</h3>
-                <p className="text-xs opacity-75 mt-1">{item.description}</p>
-                <div className="text-[11px] opacity-65 mt-1">
-                  Submitted by {item.submittedByName} •{" "}
-                  {formatJakartaDate(item.createdAt)}
-                </div>
-              </div>
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                  item.decision === "approved"
-                    ? "bg-[#037F0C]/25 text-emerald-300"
-                    : item.decision === "rejected"
-                    ? "bg-[#D13212]/25 text-red-300"
-                    : "bg-[#FF9900]/20 text-[#FF9900]"
-                }`}
-              >
-                {item.decision.replace("_", " ")}
-              </span>
-            </div>
-
-            {item.decision === "pending" && (
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
-                <input
-                  type="text"
-                  value={commentMap[item.id] || ""}
-                  onChange={(e) =>
-                    setCommentMap((p) => ({ ...p, [item.id]: e.target.value }))
-                  }
-                  placeholder="Reviewer comment..."
-                  className={`flex-1 min-w-[200px] px-3 py-2 rounded-lg border text-xs ${innerClass}`}
-                />
-                <button
-                  type="button"
-                  onClick={() => decide(item.id, "revision_required")}
-                  className="px-3 py-2 rounded-lg bg-[#FF9900]/20 text-[#FF9900] text-xs font-bold cursor-pointer"
-                >
-                  Request Revision
-                </button>
-                <button
-                  type="button"
-                  onClick={() => decide(item.id, "rejected")}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#D13212] text-white text-xs font-bold cursor-pointer"
-                >
-                  <XCircle className="w-3.5 h-3.5" />
-                  <span>Reject</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => decide(item.id, "approved")}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#037F0C] text-white text-xs font-bold cursor-pointer"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Approve</span>
-                </button>
-              </div>
-            )}
-          </div>
-        ))
-      )}
-    </div>
-  );
+export {ApprovalCenterModule} from "./Approvals";
+export {BuilderKitModule} from "./BuilderKits";
+const choices=(items:string[]):[string,string][]=>items.map(item=>[item,item]);
+type Props={account:CommitteeAccount};
+export function EventsAndMeetingsModule({account:a}:Props){
+ const {state}=useEnterprise();
+ const save=useSave();
+ const [mode,set]=useState("");
+ const createEvent=permits(a,"events","create"),createMeeting=permits(a,"meetings","create");
+ const events=state.events.filter(e=>e.status!=="archived").sort((x,y)=>Date.parse(y.startDate)-Date.parse(x.startDate));
+ const meetings=[...state.meetings].sort((x,y)=>Date.parse(y.dateISO)-Date.parse(x.dateISO));
+ const [past,showPast]=useState(false);
+ return <div className="club-directory">
+  <div className="ws-between"><small>All times in Jakarta (WIB)</small><div className="club-actions">
+   {save.refresh}{createMeeting&&<button className="club-btn" onClick={()=>{save.clear();set("meeting")}}><CalendarDays size={16}/>Schedule meeting</button>}
+   {createEvent&&<button className="club-btn primary" onClick={()=>{save.clear();set("event")}}><Plus size={16}/>Propose event</button>}
+  </div></div>
+  {!mode&&save.feedback}
+  {permits(a,"events")&&<Panel title={past?"Archived events":"Events"} end={<button className="club-link" onClick={()=>showPast(!past)}>{past?"View events":"View archive"}</button>}>
+   {(past?state.events.filter(e=>e.status==="archived"):events).map(e=>{
+    const next=({approved:"published",published:"completed",completed:"archived"} as Record<string,string>)[e.status];
+    return <div key={e.id} className="ws-row"><div className="ws-title"><strong>{e.title}</strong>
+     <small>{formatJakartaDate(e.startDate)} · {e.venue}</small><small>{e.category} · {e.speakerName} · {formatIDR(e.budgetIDR)}</small></div>
+     <StateLabel value={e.status}/>{next&&permits(a,"events","publish")&&<button className="club-btn" disabled={save.saving} onClick={()=>void save.run({op:"event.advance",id:e.id,status:next},"Event status saved.")}>{next==="published"?"Publish":next==="completed"?"Complete":"Archive"}</button>}
+    </div>;
+   })}
+   {(past?!state.events.some(e=>e.status==="archived"):!events.length)&&<p className="club-empty">No events in this view.</p>}
+  </Panel>}
+  {permits(a,"meetings")&&<Panel title="Meetings">
+   {meetings.map(m=><div className="ws-row" key={m.id}><div className="ws-title"><strong>{m.title}</strong><small>{formatJakartaDate(m.dateISO)} · {m.locationOrLink}</small><p>{m.agenda}</p></div><small>{human(m.teamId)}</small></div>)}
+   {!meetings.length&&<p className="club-empty">No meetings scheduled.</p>}
+  </Panel>}
+  {mode&&<Popup title={mode==="event"?"Propose an event":"Schedule a meeting"} busy={save.saving} close={()=>{save.clear();set("")}}>
+   <form onSubmit={async e=>{
+    e.preventDefault();const f=data(e.currentTarget);
+    if(await save.run({...f,op:mode+".create",amount:Number(f.amount),start:f.start+":00+07:00",all:f.all==="yes"},mode==="event"?"Event submitted for review.":"Meeting scheduled."))set("");
+   }}>
+    <Field label="Title" name="title"/>
+    {mode==="event"?<>
+     <Field label="Category" name="category" choices={choices(["Workshop","Tech Talk","Hackathon","Study Jam","Community"])}/>
+     <Field label="Speaker (optional)" name="speaker" optional/><Field label="Proposed budget (IDR)" name="amount" kind="number" value="0"/>
+    </>:isPresident(a)&&<Field label="Invitees" name="all" choices={[["yes","All officers"],["no","My team"]]}/>}
+    <Field label="Format" name="mode" choices={choices(["In-Person","Online","Hybrid"])}/>
+    <Field label="Start time (WIB)" name="start" kind="datetime-local"/>
+    <Field label="Venue or meeting link" name="venue" limit={400}/>
+    <Field label={mode==="event"?"Event summary":"Agenda"} name="description" kind="textarea" limit={1600}/>
+    {save.feedback}<SaveButton busy={save.saving} text={mode==="event"?"Submit for review":"Schedule meeting"}/>
+   </form>
+  </Popup>}
+ </div>;
 }
 
-export function BuilderKitModule({ account }: { account: CommitteeAccount }) {
-  const { state, updateState, logAudit, darkMode } = useEnterprise();
-  const [inventoryInput, setInventoryInput] = useState(
-    String(state.builderKitInventory)
-  );
-
-  const eligibleMembers = state.members.filter(
-    (m) => m.ktmVerification === "approved"
-  );
-  const collectedCount = state.members.filter(
-    (m) => m.builderKitStatus === "collected"
-  ).length;
-
-  const updateKitStatus = (
-    memberId: string,
-    status: "invited" | "registered" | "collected"
-  ) => {
-    const member = state.members.find((m) => m.id === memberId);
-    if (!member) return;
-    if (status === "collected" && member.builderKitStatus === "collected") return;
-
-    updateState((prev) => ({
-      ...prev,
-      builderKitInventory:
-        status === "collected"
-          ? Math.max(0, prev.builderKitInventory - 1)
-          : prev.builderKitInventory,
-      members: prev.members.map((m) =>
-        m.id === memberId ? { ...m, builderKitStatus: status } : m
-      ),
-    }));
-    logAudit("BUILDER_KIT_STATUS", memberId, `${status} by ${account.fullName}`);
-  };
-
-  const cardClass = darkMode
-    ? "bg-[#071426] border-white/10 text-white"
-    : "bg-white border-[#232F3E]/12 text-[#232F3E]";
-  const innerClass = darkMode
-    ? "bg-[#030B17] border-white/15 text-white"
-    : "bg-[#F3F6F9] border-[#232F3E]/15 text-[#232F3E]";
-
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className={`p-4 rounded-2xl border ${cardClass}`}>
-          <div className="text-xs opacity-70">Eligible Verified Members</div>
-          <div className="text-2xl font-extrabold mt-1">
-            {eligibleMembers.length}
-          </div>
-        </div>
-        <div className={`p-4 rounded-2xl border ${cardClass}`}>
-          <div className="text-xs opacity-70">Available Inventory</div>
-          <div className="text-2xl font-extrabold mt-1 text-[#FF9900]">
-            {state.builderKitInventory}
-          </div>
-        </div>
-        <div className={`p-4 rounded-2xl border ${cardClass}`}>
-          <div className="text-xs opacity-70">Kits Collected</div>
-          <div className="text-2xl font-extrabold mt-1 text-emerald-400">
-            {collectedCount}
-          </div>
-        </div>
-        <div className={`p-4 rounded-2xl border flex items-center gap-2 ${cardClass}`}>
-          <input
-            type="number"
-            min={0}
-            value={inventoryInput}
-            onChange={(e) => setInventoryInput(e.target.value)}
-            className={`w-24 px-2.5 py-2 rounded-lg border text-xs ${innerClass}`}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              const val = Math.max(0, Number(inventoryInput) || 0);
-              updateState((prev) => ({ ...prev, builderKitInventory: val }));
-              logAudit("SET_KIT_INVENTORY", "builderKits", String(val));
-            }}
-            className="px-3 py-2 rounded-lg bg-[#0972D3] text-white text-xs font-bold cursor-pointer"
-          >
-            Set Stock
-          </button>
-        </div>
-      </div>
-
-      <div className={`p-5 rounded-2xl border space-y-3 ${cardClass}`}>
-        <div className="flex items-center gap-2 font-bold text-sm">
-          <Gift className="w-4 h-4 text-[#FF9900]" />
-          <span>AWS Student Builder Kit Distribution Control</span>
-        </div>
-        {eligibleMembers.length === 0 ? (
-          <p className="text-xs opacity-75">
-            No verified members yet. Approve student KTM registrations first to
-            unlock Builder Kit invitations.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {eligibleMembers.map((m) => (
-              <div
-                key={m.id}
-                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs ${innerClass}`}
-              >
-                <div>
-                  <div className="font-bold">{m.fullName}</div>
-                  <div className="opacity-70">
-                    {m.registrationNumber} • {m.email}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-white/10 uppercase text-[10px] font-bold">
-                    {m.builderKitStatus}
-                  </span>
-                  {m.builderKitStatus === "eligible" && (
-                    <button
-                      type="button"
-                      onClick={() => updateKitStatus(m.id, "invited")}
-                      className="px-3 py-1 rounded bg-[#0972D3] text-white font-bold cursor-pointer"
-                    >
-                      Send Kit Link
-                    </button>
-                  )}
-                  {m.builderKitStatus !== "collected" && (
-                    <button
-                      type="button"
-                      onClick={() => updateKitStatus(m.id, "collected")}
-                      className="inline-flex items-center gap-1 px-3 py-1 rounded bg-[#037F0C] text-white font-bold cursor-pointer"
-                    >
-                      <QrCode className="w-3 h-3" />
-                      <span>Verify Collection</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+export function DocumentsAndCertificatesModule({account:a}:Props){
+ const {state}=useEnterprise();
+ const save=useSave();
+ const [mode,set]=useState("");
+ const add=(value:string,label:string)=><button className="club-link" onClick={()=>{save.clear();set(value)}}><Plus size={16}/>{label}</button>;
+ const cert=state.certificates.find(c=>c.id===mode);
+ return <div className="club-directory">
+  {!mode&&save.feedback}
+  {permits(a,"documents")&&<Panel title="Shared documents" end={permits(a,"documents","create")&&add("doc","Add link")}>
+   {state.documents.map(d=><div className="ws-row" key={d.id}><div className="ws-title"><strong>{d.title}</strong><small>{d.folder} · {d.uploadedByName} · {formatJakartaDate(d.createdAt)}</small></div>
+    {d.fileUrl.startsWith("https://")&&<a className="club-link" href={d.fileUrl} target="_blank" rel="noreferrer">Open<ArrowUpRight size={14}/></a>}</div>)}
+   {!state.documents.length&&<p className="club-empty">No shared files yet.</p>}
+  </Panel>}
+  {permits(a,"certificates")&&<Panel title={permits(a,"certificates","create")?"Certificates":"My certificates"} end={permits(a,"certificates","create")&&add("cert","Issue certificate")}>
+   {state.certificates.map(c=><div className="ws-row" key={c.id}><div className="ws-title"><strong>{c.recipientName} · {c.eventOrTrack}</strong><small>{c.certificateNumber} · {formatJakartaDate(c.issuedAt)}</small></div>
+    <StateLabel value={c.revoked?"revoked":"active"}/>{permits(a,"certificates","edit")&&<button className="club-btn" onClick={()=>{save.clear();set(c.id)}}>{c.revoked?"Restore":"Revoke"}</button>}</div>)}
+   {!state.certificates.length&&<p className="club-empty">No certificates issued yet.</p>}
+  </Panel>}
+  {mode&&<Popup busy={save.saving} close={()=>{save.clear();set("")}} title={cert?"Change certificate status":mode==="doc"?"Add a document":"Issue a certificate"}>
+   <form onSubmit={async e=>{
+    e.preventDefault();
+    if(await save.run({...data(e.currentTarget),op:cert?"certificate.toggle":mode==="doc"?"document.create":"certificate.issue",id:cert?.id}))set("");
+   }}>
+    {cert?<p>{cert.recipientName} · {cert.certificateNumber}</p>:mode==="doc"?<>
+     <Field label="Document title" name="title"/><Field label="Folder" name="folder" choices={choices(["Official Letters","Event Proposals","Meeting Minutes","Financial Documents","Project Reports","Appointment Letters","Creative Assets"])}/>
+     <Field label="HTTPS link" name="url" kind="url" limit={1500}/><small>Visible to officers with document access. File permissions remain with the original provider.</small>
+    </>:<><Field label="Recipient name" name="name"/><Field label="Event or learning track" name="title"/></>}
+    {save.feedback}<SaveButton busy={save.saving} text={cert?cert.revoked?"Restore certificate":"Revoke certificate":mode==="doc"?"Save link":"Issue certificate"}/>
+   </form>
+  </Popup>}
+ </div>;
 }
-
-export function EventsAndMeetingsModule({
-  account,
-  canApprove,
-}: {
-  account: CommitteeAccount;
-  canApprove: boolean;
-}) {
-  const { state, updateState, logAudit, darkMode } = useEnterprise();
-  const [title, setTitle] = useState("");
-  const [category, setCategory] =
-    useState<EnterpriseEvent["category"]>("Workshop");
-  const [mode, setMode] = useState<EnterpriseEvent["mode"]>("In-Person");
-  const [venue, setVenue] = useState("Nusa Putra University Auditorium");
-  const [startDate, setStartDate] = useState("");
-  const [speaker, setSpeaker] = useState("");
-  const [budget, setBudget] = useState("0");
-
-  const createEvent = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !startDate) return;
-    const ev: EnterpriseEvent = {
-      id: `EVT-${Date.now().toString().slice(-5)}`,
-      title: title.trim(),
-      description: `Organized by ${account.teamName}`,
-      category,
-      mode,
-      venue,
-      startDate,
-      endDate: startDate,
-      speakerName: speaker.trim() || "TBD",
-      budgetIDR: Number(budget) || 0,
-      organizingTeamId: account.teamId,
-      status: "submitted",
-      attendeeCount: 0,
-      createdBy: account.fullName,
-    };
-    updateState((prev) => ({
-      ...prev,
-      events: [ev, ...prev.events],
-      approvals: [
-        {
-          id: `APR-${Date.now().toString().slice(-5)}`,
-          type: "event_proposal",
-          title: `Event Proposal: ${ev.title}`,
-          description: `${ev.category} (${ev.mode}) • Budget ${formatIDR(ev.budgetIDR)}`,
-          submittedById: account.id,
-          submittedByName: account.fullName,
-          teamId: account.teamId,
-          decision: "pending",
-          history: [
-            {
-              action: "submitted",
-              actor: account.fullName,
-              timestamp: new Date().toISOString(),
-            },
-          ],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        ...prev.approvals,
-      ],
-    }));
-    logAudit("SUBMIT_EVENT", ev.id, ev.title);
-    setTitle("");
-    setSpeaker("");
-  };
-
-  const setLifecycle = (id: string, status: EventLifecycleStatus) => {
-    updateState((prev) => ({
-      ...prev,
-      events: prev.events.map((ev) => (ev.id === id ? { ...ev, status } : ev)),
-    }));
-    logAudit("EVENT_LIFECYCLE", id, status);
-  };
-
-  const cardClass = darkMode
-    ? "bg-[#071426] border-white/10 text-white"
-    : "bg-white border-[#232F3E]/12 text-[#232F3E]";
-  const innerClass = darkMode
-    ? "bg-[#030B17] border-white/15 text-white"
-    : "bg-[#F3F6F9] border-[#232F3E]/15 text-[#232F3E]";
-
-  return (
-    <div className="space-y-5">
-      <form
-        onSubmit={createEvent}
-        className={`p-5 rounded-2xl border grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs ${cardClass}`}
-      >
-        <input
-          required
-          placeholder="Event / Workshop Title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className={`sm:col-span-2 px-3 py-2 rounded-lg border ${innerClass}`}
-        />
-        <select
-          value={category}
-          onChange={(e) =>
-            setCategory(e.target.value as EnterpriseEvent["category"])
-          }
-          className={`px-3 py-2 rounded-lg border ${innerClass}`}
-        >
-          <option value="Workshop">Workshop</option>
-          <option value="Tech Talk">Tech Talk</option>
-          <option value="Hackathon">Hackathon</option>
-          <option value="Study Jam">Study Jam</option>
-          <option value="Community">Community</option>
-        </select>
-        <select
-          value={mode}
-          onChange={(e) => setMode(e.target.value as EnterpriseEvent["mode"])}
-          className={`px-3 py-2 rounded-lg border ${innerClass}`}
-        >
-          <option value="In-Person">In-Person</option>
-          <option value="Online">Online</option>
-          <option value="Hybrid">Hybrid</option>
-        </select>
-        <input
-          type="datetime-local"
-          required
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
-          className={`px-3 py-2 rounded-lg border ${innerClass}`}
-        />
-        <input
-          placeholder="Venue / Link"
-          value={venue}
-          onChange={(e) => setVenue(e.target.value)}
-          className={`px-3 py-2 rounded-lg border ${innerClass}`}
-        />
-        <input
-          placeholder="Speaker Name"
-          value={speaker}
-          onChange={(e) => setSpeaker(e.target.value)}
-          className={`px-3 py-2 rounded-lg border ${innerClass}`}
-        />
-        <input
-          type="number"
-          min={0}
-          placeholder="Budget (IDR)"
-          value={budget}
-          onChange={(e) => setBudget(e.target.value)}
-          className={`px-3 py-2 rounded-lg border ${innerClass}`}
-        />
-        <button
-          type="submit"
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#FF9900] text-[#030B17] font-extrabold cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Submit Event Proposal</span>
-        </button>
-      </form>
-
-      <div className="space-y-3">
-        {state.events.length === 0 ? (
-          <div className={`p-8 rounded-2xl border text-center text-xs opacity-70 ${cardClass}`}>
-            No events planned yet.
-          </div>
-        ) : (
-          state.events.map((ev) => (
-            <div
-              key={ev.id}
-              className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-4 text-xs ${cardClass}`}
-            >
-              <div>
-                <div className="font-bold text-sm">{ev.title}</div>
-                <div className="opacity-75 mt-0.5">
-                  {ev.category} • {ev.mode} • {ev.venue} •{" "}
-                  {formatIDR(ev.budgetIDR)}
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded bg-[#0972D3]/20 text-[#00CFFF] uppercase font-bold text-[10px]">
-                  {ev.status}
-                </span>
-                {canApprove && (
-                  <select
-                    value={ev.status}
-                    onChange={(e) =>
-                      setLifecycle(ev.id, e.target.value as EventLifecycleStatus)
-                    }
-                    className={`px-2 py-1 rounded border text-[11px] ${innerClass}`}
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="submitted">Submitted</option>
-                    <option value="reviewed">Reviewed</option>
-                    <option value="approved">Approved</option>
-                    <option value="published">Published</option>
-                    <option value="completed">Completed</option>
-                    <option value="archived">Archived</option>
-                  </select>
-                )}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function DocumentsAndCertificatesModule({
-  account,
-  canIssueCertificates,
-}: {
-  account: CommitteeAccount;
-  canIssueCertificates: boolean;
-}) {
-  const { state, updateState, logAudit, darkMode } = useEnterprise();
-  const [docTitle, setDocTitle] = useState("");
-  const [docFolder, setDocFolder] = useState<
-    | "Official Letters"
-    | "Event Proposals"
-    | "Meeting Minutes"
-    | "Financial Documents"
-    | "Project Reports"
-    | "Appointment Letters"
-    | "Creative Assets"
-  >("Official Letters");
-  const [docUrl, setDocUrl] = useState("");
-
-  const [certRecipient, setCertRecipient] = useState("");
-  const [certTrack, setCertTrack] = useState("AWS Cloud Fundamentals");
-
-  const addDocument = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!docTitle.trim() || !docUrl.trim()) return;
-    updateState((prev) => ({
-      ...prev,
-      documents: [
-        {
-          id: `DOC-${Date.now().toString().slice(-5)}`,
-          title: docTitle.trim(),
-          folder: docFolder,
-          fileType: "PDF / Link",
-          fileUrl: docUrl.trim(),
-          uploadedById: account.id,
-          uploadedByName: account.fullName,
-          version: "v1.0",
-          createdAt: new Date().toISOString(),
-        },
-        ...prev.documents,
-      ],
-    }));
-    logAudit("UPLOAD_DOCUMENT", docTitle.trim());
-    setDocTitle("");
-    setDocUrl("");
-  };
-
-  const issueCertificate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!certRecipient.trim()) return;
-    const certNumber = `AWS-NPU-CERT-${String(
-      state.certificates.length + 1
-    ).padStart(4, "0")}`;
-    updateState((prev) => ({
-      ...prev,
-      certificates: [
-        {
-          id: `CRT-${Date.now().toString().slice(-5)}`,
-          certificateNumber: certNumber,
-          recipientName: certRecipient.trim(),
-          title: "Certificate of Achievement",
-          eventOrTrack: certTrack.trim(),
-          issuedAt: new Date().toISOString(),
-          revoked: false,
-        },
-        ...prev.certificates,
-      ],
-    }));
-    logAudit("ISSUE_CERTIFICATE", certNumber, certRecipient.trim());
-    setCertRecipient("");
-  };
-
-  const cardClass = darkMode
-    ? "bg-[#071426] border-white/10 text-white"
-    : "bg-white border-[#232F3E]/12 text-[#232F3E]";
-  const innerClass = darkMode
-    ? "bg-[#030B17] border-white/15 text-white"
-    : "bg-[#F3F6F9] border-[#232F3E]/15 text-[#232F3E]";
-
-  return (
-    <div className="space-y-6">
-      {/* Documents */}
-      <div className={`p-5 rounded-2xl border space-y-4 ${cardClass}`}>
-        <div className="flex items-center gap-2 font-bold text-sm">
-          <FileText className="w-4 h-4 text-[#00CFFF]" />
-          <span>Document Repository</span>
-        </div>
-        <form
-          onSubmit={addDocument}
-          className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs"
-        >
-          <input
-            required
-            placeholder="Document Title"
-            value={docTitle}
-            onChange={(e) => setDocTitle(e.target.value)}
-            className={`px-3 py-2 rounded-lg border ${innerClass}`}
-          />
-          <select
-            value={docFolder}
-            onChange={(e) =>
-              setDocFolder(e.target.value as typeof docFolder)
-            }
-            className={`px-3 py-2 rounded-lg border ${innerClass}`}
-          >
-            <option value="Official Letters">Official Letters</option>
-            <option value="Event Proposals">Event Proposals</option>
-            <option value="Meeting Minutes">Meeting Minutes</option>
-            <option value="Financial Documents">Financial Documents</option>
-            <option value="Project Reports">Project Reports</option>
-            <option value="Appointment Letters">Appointment Letters</option>
-            <option value="Creative Assets">Creative Assets</option>
-          </select>
-          <input
-            required
-            type="url"
-            placeholder="Document URL"
-            value={docUrl}
-            onChange={(e) => setDocUrl(e.target.value)}
-            className={`px-3 py-2 rounded-lg border ${innerClass}`}
-          />
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-lg bg-[#FF9900] text-[#030B17] font-bold cursor-pointer"
-          >
-            Upload Document
-          </button>
-        </form>
-
-        <div className="space-y-2">
-          {state.documents.map((d) => (
-            <div
-              key={d.id}
-              className={`p-3 rounded-xl border flex items-center justify-between text-xs ${innerClass}`}
-            >
-              <div>
-                <div className="font-bold">{d.title}</div>
-                <div className="opacity-70">
-                  {d.folder} • {d.version} • by {d.uploadedByName}
-                </div>
-              </div>
-              <a
-                href={d.fileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#00CFFF] font-bold hover:underline"
-              >
-                Open
-              </a>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Certificates */}
-      {canIssueCertificates && (
-        <div className={`p-5 rounded-2xl border space-y-4 ${cardClass}`}>
-          <div className="font-bold text-sm">Certificate Management</div>
-          <form
-            onSubmit={issueCertificate}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"
-          >
-            <input
-              required
-              placeholder="Recipient Full Name"
-              value={certRecipient}
-              onChange={(e) => setCertRecipient(e.target.value)}
-              className={`px-3 py-2 rounded-lg border ${innerClass}`}
-            />
-            <input
-              required
-              placeholder="Event or Learning Track"
-              value={certTrack}
-              onChange={(e) => setCertTrack(e.target.value)}
-              className={`px-3 py-2 rounded-lg border ${innerClass}`}
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-[#0972D3] text-white font-bold cursor-pointer"
-            >
-              Issue Certificate
-            </button>
-          </form>
-
-          <div className="space-y-2">
-            {state.certificates.map((c) => (
-              <div
-                key={c.id}
-                className={`p-3 rounded-xl border flex items-center justify-between text-xs ${innerClass}`}
-              >
-                <div>
-                  <div className="font-bold">
-                    {c.recipientName} — {c.eventOrTrack}
-                  </div>
-                  <div className="font-mono text-[10px] text-[#FF9900]">
-                    {c.certificateNumber}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateState((prev) => ({
-                      ...prev,
-                      certificates: prev.certificates.map((x) =>
-                        x.id === c.id ? { ...x, revoked: !x.revoked } : x
-                      ),
-                    }))
-                  }
-                  className="px-2.5 py-1 rounded border border-white/15 text-[11px] cursor-pointer"
-                >
-                  {c.revoked ? "Revoked" : "Active (Revoke)"}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+export function Announcements({account:a}:Props){
+ const {state}=useEnterprise();
+ const save=useSave();
+ const [compose,show]=useState(false);
+ return <div className="club-directory">
+  {!compose&&save.feedback}
+  <Panel title="Committee updates" end={permits(a,"announcements","publish")?<button className="club-link" onClick={()=>{save.clear();show(true)}}><Plus size={15}/>New announcement</button>:save.refresh}>
+   {state.announcements.map(n=><article key={n.id} className="ws-row"><div className="ws-title"><strong>{n.title}</strong><small>{n.authorName} · {formatJakartaDate(n.createdAt)}</small><p className="ws-copy">{n.body}</p></div></article>)}
+   {!state.announcements.length&&<p className="club-empty">No announcements yet.</p>}
+  </Panel>
+  {compose&&<Popup title="New announcement" close={()=>{show(false);save.clear()}} busy={save.saving}><form onSubmit={async e=>{
+   e.preventDefault();if(await save.run({op:"announce",...data(e.currentTarget)},"Published to the committee."))show(false);
+  }}><Field label="Title" name="title"/><Field name="description" label="Message for all officers" kind="textarea" limit={3000}/>{save.feedback}<SaveButton busy={save.saving} text="Publish to committee"/></form></Popup>}
+ </div>;
 }

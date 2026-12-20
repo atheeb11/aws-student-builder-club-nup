@@ -3,9 +3,11 @@
 import React, {
   createContext,
   useCallback,
+  useEffect,
   useContext,
   useSyncExternalStore,
 } from "react";
+import { readPreference, savePreference } from "@/lib/preferences";
 import { Language } from "@/types/club";
 import { translations } from "@/data/translations";
 
@@ -25,7 +27,7 @@ function subscribe(callback: () => void) {
 }
 
 function getSnapshot(): Language {
-  const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+  const saved = readPreference(LANG_STORAGE_KEY);
   return saved === "id" ? "id" : "en";
 }
 
@@ -48,9 +50,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     getServerSnapshot
   );
 
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
+
   const setLanguage = useCallback((lang: Language) => {
-    window.localStorage.setItem(LANG_STORAGE_KEY, lang);
-    document.documentElement.lang = lang;
+    savePreference(LANG_STORAGE_KEY, lang);
     listeners.forEach((l) => l());
   }, []);
 

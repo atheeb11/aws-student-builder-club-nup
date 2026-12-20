@@ -45,7 +45,7 @@ export interface ClubEvent {
 
 export type ProjectCategory =
   | "Cloud Computing"
-  | "Artificial Intelligence"
+  | "Data Science"
   | "Web Applications"
   | "Mobile Applications"
   | "Internet of Things"

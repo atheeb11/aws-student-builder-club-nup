@@ -1,3 +1,5 @@
+export const KIT_URL = "/kit";
+export const CLUB_EMAIL = "awsbuildersclub.nusaputra@gmail.com";
 export const REGISTRATION_URL =
   "https://script.google.com/macros/s/AKfycbyYEsFBATF9c5XH77AvLpRPqdTFvw3B1LonX-tyVKGkpc2XRjWXFON6veuIulWYj_8NTQ/exec";
 
@@ -15,7 +17,7 @@ export const TEAM_POSITIONS = [
 
 export const PROJECT_CATEGORIES = [
   "Cloud Computing",
-  "Artificial Intelligence",
+  "Data Science",
   "Web Applications",
   "Mobile Applications",
   "Internet of Things",

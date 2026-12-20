@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --font-inter: "Inter Variable";
+  --font-dm-sans: "DM Sans Variable";
   --aws-orange: #FF9900;
   --aws-orange-hover: #EC8B00;
   --aws-navy: #232F3E;
@@ -77,4 +79,10 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #FF9900;
+}
+
+html:has(dialog[open]) { overflow: hidden; }
+:where(a, button, select, input, textarea):focus-visible {
+  outline: 3px solid #1696db;
+  outline-offset: 3px;
 }

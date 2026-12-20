@@ -2,18 +2,13 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, ChevronDown, MapPin, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, MapPin } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { REGISTRATION_URL } from "@/lib/constants";
 import { HeroCloudCanvas } from "./HeroCloudCanvas";
 
 export function HeroSection() {
   const { t } = useLanguage();
-
-  const scrollToPrograms = () => {
-    const el = document.getElementById("programs");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
-  };
 
   return (
     <section
@@ -39,14 +34,13 @@ export function HeroSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left Column: Clean Enterprise Typography */}
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: "easeOut" }}
             className="lg:col-span-6 space-y-6"
           >
             <div className="inline-flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#232F3E]/90 border border-[#0972D3]/40 text-xs font-bold tracking-[0.18em] text-[#00CFFF] uppercase">
-                <Sparkles className="w-3.5 h-3.5 text-[#FF9900]" />
+              <span className="inline-flex items-center border-l-2 border-[#FF9900] pl-3 text-xs font-semibold tracking-[0.14em] text-white uppercase">
                 {t.hero.eyebrow}
               </span>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B6C2D1]">
@@ -75,25 +69,24 @@ export function HeroSection() {
                 href={REGISTRATION_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-xl bg-[#FF9900] hover:bg-[#EC8B00] text-[#030B17] font-bold text-base shadow-[0_0_28px_rgba(255,153,0,0.35)] hover:shadow-[0_0_38px_rgba(255,153,0,0.55)] transition-all duration-200 hover:-translate-y-0.5"
+                className="inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-xl bg-[#FF9900] hover:bg-[#EC8B00] text-[#030B17] font-bold text-base transition-all duration-200 hover:-translate-y-0.5"
               >
                 <span>{t.hero.primaryCta}</span>
                 <ArrowRight className="w-5 h-5" />
               </a>
 
-              <button
-                type="button"
-                onClick={scrollToPrograms}
+              <a
+                href="#programs"
                 className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 hover:border-[#00CFFF]/50 text-white font-semibold text-base transition-all duration-200 cursor-pointer"
               >
                 <span>{t.hero.secondaryCta}</span>
-              </button>
+              </a>
             </div>
           </motion.div>
 
           {/* Right Column: 3D Cloud Visualization + Floating AWS Emblem */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.9, delay: 0.15, ease: "easeOut" }}
             className="lg:col-span-6 relative"
@@ -118,26 +111,19 @@ export function HeroSection() {
 
       {/* Scroll Indicator */}
       <motion.div
-        initial={{ opacity: 0 }}
+        initial={false}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.1, duration: 0.6 }}
         className="relative z-10 mt-8 flex justify-center"
       >
         <a
           href="#about"
-          onClick={(e) => {
-            e.preventDefault();
-            document.getElementById("about")?.scrollIntoView({ behavior: "smooth" });
-          }}
           className="inline-flex flex-col items-center gap-1.5 text-xs font-medium tracking-wider uppercase text-[#B6C2D1] hover:text-[#FF9900] transition-colors"
         >
           <span>{t.hero.scrollCue}</span>
-          <motion.span
-            animate={{ y: [0, 6, 0] }}
-            transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
-          >
+          <span>
             <ChevronDown className="w-5 h-5 text-[#FF9900]" />
-          </motion.span>
+          </span>
         </a>
       </motion.div>
     </section>
