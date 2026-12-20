@@ -70,18 +70,20 @@ export function TeamDirectory() {
 
   const single = visible.length === 1;
   const directory = useRef<HTMLElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
 
   function selectDivision(key: string) {
     setFilter(key);
     // Keep the first match in view when filtering from the sticky toolbar.
     const section = directory.current;
-    if (section && section.getBoundingClientRect().top < 80) {
+    const bar = toolbar.current;
+    if (section && bar && section.getBoundingClientRect().top < bar.getBoundingClientRect().top) {
       section.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }
 
   return (
-    <main className="bg-white pt-20 text-aws-midnight" lang={language}>
+    <main className="bg-white pt-(--site-header-height) text-aws-midnight" lang={language}>
       <div className="mx-auto max-w-7xl px-5 pt-9 pb-7 sm:px-8 sm:py-10 lg:flex lg:items-end lg:justify-between lg:gap-8">
         <div>
           <nav aria-label={language === "en" ? "Breadcrumb" : "Navigasi halaman"}
@@ -101,7 +103,7 @@ export function TeamDirectory() {
       </div>
 
       <section ref={directory} aria-label={t.nav.team}>
-        <div className="sticky top-20 z-10 border-y border-slate-200 bg-white/95 backdrop-blur-md">
+        <div ref={toolbar} className="sticky top-(--site-header-height) z-10 border-y border-slate-200 bg-white">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3 sm:px-8 lg:py-0">
             <div role="group" aria-label={t.team.filter} className="hidden items-center gap-6 lg:flex xl:gap-9">
               {choices.map(({ key, label }) => (
@@ -119,7 +121,7 @@ export function TeamDirectory() {
             <label className="relative min-w-0 lg:hidden">
               <span className="sr-only">{t.team.filter}</span>
               <select value={filter} onChange={event => selectDivision(event.target.value)}
-                className="min-h-11 max-w-full appearance-none rounded-md bg-aws-midnight pr-10 pl-4 text-sm font-semibold text-white">
+                className="min-h-11 max-w-full appearance-none rounded-md bg-aws-midnight pr-8 pl-3 text-base font-semibold text-white">
                 {choices.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
               </select>
               <ChevronDown aria-hidden="true" size={17} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-aws-orange" />
