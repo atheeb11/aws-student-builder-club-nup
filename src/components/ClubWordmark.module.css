@@ -50,3 +50,22 @@
   .crest { mask: none; width: auto; aspect-ratio: auto; }
   .crest::after { content: "AWS"; position: static; clip-path: none; }
 }
+
+.masthead {
+  gap: .68em;
+  font-size: clamp(13px, 3.95vw, 16.5px);
+}
+.masthead .name {
+  padding: 0;
+  border: 0;
+  font-weight: 735;
+  letter-spacing: -.036em;
+}
+.masthead .name > span {
+  font-size: .62em;
+  font-weight: 610;
+  text-transform: uppercase;
+  letter-spacing: .105em;
+  margin-top: .42em;
+  color: #50637a;
+}

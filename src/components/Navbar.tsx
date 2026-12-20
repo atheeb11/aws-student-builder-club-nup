@@ -3,7 +3,8 @@
 import { publicLink } from "@/lib/publicRoutes";
 import React, { useState, useEffect, useRef } from "react";
 import { ClubWordmark } from "./ClubWordmark";
-import { Menu, X, Globe, ArrowUpRight, LogIn } from "lucide-react";
+import { X, Globe, ArrowUpRight, ChevronDown, ChevronRight, UserRound } from "lucide-react";
+import styles from "./Navbar.module.css";
 import { useLanguage } from "@/context/LanguageContext";
 import { REGISTRATION_URL } from "@/lib/constants";
 
@@ -18,13 +19,21 @@ const NAV_SECTIONS = [
   { id: "faq", key: "faq" },
 ] as const;
 
-const desktopMenu = "(min-width: 80rem)";
+const inlineMenu = "(min-width: 64rem)";
+const fullMenu = "(min-width: 80rem)";
+const secondary = new Set<string>(["about", "projects", "resources", "faq"]);
 
 function currentSection() {
   for (let i = NAV_SECTIONS.length - 1; i >= 0; i--) {
     const { id } = NAV_SECTIONS[i];
     const section = document.getElementById(id);
-    if (section && section.getBoundingClientRect().top <= 140) return id;
+    if (!section || section.getBoundingClientRect().top > 140) continue;
+    // Events and projects can share a row. Respect the selected anchor there.
+    if (id === "projects" && location.hash === "#events") {
+      const events = document.getElementById("events");
+      if (events && Math.abs(events.getBoundingClientRect().top - section.getBoundingClientRect().top) < 1) return "events";
+    }
+    return id;
   }
   return "home";
 }
@@ -32,245 +41,166 @@ function currentSection() {
 export function Navbar({ teamPage = false }: { teamPage?: boolean }) {
   const { language, setLanguage, t } = useLanguage();
   const [activeSection, setActiveSection] = useState<string>(teamPage ? "team" : "home");
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menu, setMenu] = useState<"mobile" | "more" | null>(null);
+  const mobileOpen = menu === "mobile";
+  const moreOpen = menu === "more";
+  const closeMenu = () => setMenu(null);
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!menu) return;
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setMobileOpen(false);
+        closeMenu();
         toggle.current?.focus();
       }
     };
     const outside = (event: Event) => {
-      if (!header.current?.contains(event.target as Node)) setMobileOpen(false);
+      const area = menu === "more" ? toggle.current?.parentElement : header.current;
+      if (!area?.contains(event.target as Node)) closeMenu();
     };
-    const desktop = window.matchMedia(desktopMenu);
-    const close = () => setMobileOpen(false);
-    desktop.addEventListener("change", close);
+    const sizes = [inlineMenu, fullMenu].map(query => window.matchMedia(query));
+    sizes.forEach(size => size.addEventListener("change", closeMenu));
     document.addEventListener("keydown", escape);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     return () => {
-      desktop.removeEventListener("change", close);
+      sizes.forEach(size => size.removeEventListener("change", closeMenu));
       document.removeEventListener("keydown", escape);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
-  }, [mobileOpen]);
+  }, [menu]);
 
   useEffect(() => {
-    const desktop = window.matchMedia(desktopMenu);
-    const onScroll = () => {
-      setScrolled(window.scrollY > 24);
-      if (!teamPage) setActiveSection(currentSection());
-    };
+    const desktop = window.matchMedia(inlineMenu);
+    if (teamPage) return;
+    const onScroll = () => setActiveSection(currentSection());
     // The small-screen menu only needs the active link when it opens.
     const syncNavigation = () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", onScroll);
       if (!desktop.matches) return;
       onScroll();
       window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("hashchange", onScroll);
     };
     syncNavigation();
     desktop.addEventListener("change", syncNavigation);
     return () => {
       desktop.removeEventListener("change", syncNavigation);
+      window.removeEventListener("hashchange", onScroll);
       window.removeEventListener("scroll", onScroll);
     };
   }, [teamPage]);
 
-  function toggleMenu() {
-    if (!mobileOpen && !teamPage) setActiveSection(currentSection());
-    setMobileOpen(!mobileOpen);
+  function toggleMenu(button: HTMLButtonElement, next: "mobile" | "more") {
+    toggle.current = button;
+    if (!menu && !teamPage) setActiveSection(currentSection());
+    setMenu(menu === next ? null : next);
   }
 
-  return (
-    <header ref={header}
-      className={`fixed top-0 inset-x-0 z-50 h-(--site-header-height) border-b border-white/10 bg-[#111f31] xl:transition-colors ${
-        scrolled
-          ? "xl:bg-[#071426]/95 xl:backdrop-blur-md xl:shadow-lg"
-          : "xl:bg-[#111f31]/95 xl:backdrop-blur-sm"
-      }`}
+  const id = language === "id";
+  const navLabel = id ? "Navigasi utama" : "Primary Navigation";
+
+  const link = (item: typeof NAV_SECTIONS[number]) => (
+    <a
+      key={item.id}
+      data-secondary={secondary.has(item.id) || undefined}
+      href={publicLink(item.id, teamPage)}
+      aria-current={activeSection === item.id ? (teamPage ? "page" : "location") : undefined}
+      onClick={closeMenu}
     >
-      <div className="max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-2">
+      {t.nav[item.key]}
+    </a>
+  );
+  const links = NAV_SECTIONS.map(link);
+
+  const actions = (
+    <>
+      <a href="/login" className={styles.signIn} onClick={closeMenu}>
+        <UserRound size={17} strokeWidth={1.85} aria-hidden="true" />
+        {id ? "Masuk" : "Sign in"}
+      </a>
+      <a href={REGISTRATION_URL} className={styles.join} onClick={closeMenu}
+        target="_blank" rel="noopener noreferrer">
+        {t.nav.join}
+        <ArrowUpRight size={17} strokeWidth={2.2} aria-hidden="true" />
+      </a>
+    </>
+  );
+
+  return (
+    <header ref={header} className={styles.header}>
+      <div className={styles.bar}>
         <a
           href={publicLink("home", teamPage)}
-          onClick={() => setMobileOpen(false)}
-          className="flex min-h-11 items-center text-white rounded focus-visible:ring-2 focus-visible:ring-[#FF9900]"
+          onClick={closeMenu}
+          className={styles.brand}
           aria-label={`AWS ${t.nav.brandTitle}, ${t.nav.university}`}
         >
-          <ClubWordmark university={t.nav.university} />
+          <ClubWordmark university={t.nav.university} masthead />
         </a>
-
-        {/* Center Navigation */}
-        <nav
-          aria-label={language==="id" ? "Navigasi utama" : "Primary Navigation"}
-          className="hidden xl:flex items-center gap-1"
-        >
-          {NAV_SECTIONS.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <a
-                key={item.id}
-                href={publicLink(item.id, teamPage)}
-                aria-current={isActive ? (teamPage ? "page" : "location") : undefined}
-                onClick={() => setMobileOpen(false)}
-                className={`relative whitespace-nowrap px-1.5 py-2 text-[13px] font-medium rounded-lg transition-colors duration-200 ${
-                  isActive
-                    ? "text-white"
-                    : "text-[#B6C2D1] hover:text-white hover:bg-white/5"
-                }`}
-              >
-                {t.nav[item.key]}
-                {isActive && (
-                  <span aria-hidden="true" className="absolute inset-x-3 -bottom-0.5 h-0.5 bg-[#FF9900] rounded-full" />
-                )}
-              </a>
-            );
-          })}
-        </nav>
-
-        {/* Right: Language Switcher + Join CTA */}
-        <div className="hidden md:flex items-center gap-3 shrink-0">
-          <div
-            className="flex items-center bg-[#030B17]/70 border border-white/15 rounded-full p-1"
-            role="group"
-            aria-label={language==="id" ? "Pilih bahasa" : "Language selector"}
-          >
-            <Globe className="w-3.5 h-3.5 text-[#00CFFF] ml-2 mr-1" />
+        <nav aria-label={navLabel} className={styles.navigation}>
+          {links}
+          <div className={styles.more}>
             <button
               type="button"
-              aria-pressed={language === "en"}
-              onClick={() => setLanguage("en")}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
-                language === "en"
-                  ? "bg-[#0972D3] text-white shadow-sm"
-                  : "text-[#B6C2D1] hover:text-white"
-              }`}
+              aria-expanded={moreOpen}
+              aria-controls={moreOpen ? "more-pages" : undefined}
+              onClick={event => toggleMenu(event.currentTarget, "more")}
+              data-active={secondary.has(activeSection) || undefined}
             >
-              EN
+              {id ? "Lainnya" : "More"} <ChevronDown size={15} aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              aria-pressed={language === "id"}
-              onClick={() => setLanguage("id")}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
-                language === "id"
-                  ? "bg-[#0972D3] text-white shadow-sm"
-                  : "text-[#B6C2D1] hover:text-white"
-              }`}
-            >
-              ID
-            </button>
+            {moreOpen && (
+              <div id="more-pages" className={styles.menu}>
+                <div className={styles.sections}>{NAV_SECTIONS.filter(item => secondary.has(item.id)).map(link)}</div>
+              </div>
+            )}
           </div>
-
-          <a
-            href="/login"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-white/15 hover:border-[#00CFFF] bg-[#030B17]/70 text-white text-xs font-bold transition-colors"
-          >
-            <LogIn className="w-3.5 h-3.5 text-[#00CFFF]" />
-            <span>{language === "id" ? "Masuk" : "Login"}</span>
-          </a>
-
-          <a
-            href={REGISTRATION_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#FF9900] hover:bg-[#EC8B00] text-[#030B17] text-sm font-bold tracking-tight shadow-[0_0_20px_rgba(255,153,0,0.28)] hover:shadow-[0_0_28px_rgba(255,153,0,0.45)] transition-all duration-200 hover:-translate-y-0.5"
-          >
-            <span>{t.nav.join}</span>
-            <ArrowUpRight className="w-4 h-4" />
-          </a>
-        </div>
-
-        {/* Mobile Menu Trigger */}
-        <div className="flex xl:hidden shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setLanguage(language === "en" ? "id" : "en")}
-            className="md:hidden min-h-11 min-w-11 text-xs font-semibold rounded-lg border border-white/15 bg-[#030B17]/70 text-white"
-            aria-label="Toggle Language"
-          >
+        </nav>
+        <div className={styles.tools}>
+          <div className={styles.languages} role="group" aria-label={id ? "Pilih bahasa" : "Language selector"}>
+            <button type="button" lang="en" aria-pressed={!id} onClick={() => setLanguage("en")}>EN</button>
+            <span aria-hidden="true">/</span>
+            <button type="button" lang="id" aria-pressed={id} onClick={() => setLanguage("id")}>ID</button>
+          </div>
+          <button type="button" className={styles.switcher}
+            onClick={() => setLanguage(id ? "en" : "id")}
+            aria-label={id ? "Ganti bahasa ke Inggris" : "Toggle Language"}
+            title={id ? "English" : "Bahasa Indonesia"}>
+            <Globe size={16} strokeWidth={1.8} aria-hidden="true" />
             {language.toUpperCase()}
           </button>
+          <div className={styles.actions}>{actions}</div>
           <button
-            type="button"
-            ref={toggle}
-            onClick={toggleMenu}
-            className="p-2.5 rounded-lg text-white hover:bg-white/10 transition-colors"
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            type="button" onClick={event => toggleMenu(event.currentTarget, "mobile")} className={styles.toggle}
+            aria-label={mobileOpen ? (id ? "Tutup menu" : "Close menu") : (id ? "Buka menu" : "Open menu")}
             aria-expanded={mobileOpen}
             aria-controls={mobileOpen ? "mobile-menu" : undefined}
           >
-            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileOpen ? <X size={23} aria-hidden="true" /> : (
+              <svg width="23" height="20" viewBox="0 0 23 20" fill="none" aria-hidden="true">
+                <path d="M1 3h21M1 10h21M7 17h15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            )}
           </button>
         </div>
       </div>
-
-      {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <nav
-          id="mobile-menu"
-          aria-label={language === "id" ? "Navigasi utama" : "Primary Navigation"}
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--site-header-height))] overflow-y-auto overscroll-contain bg-aws-midnight px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3 shadow-lg xl:hidden"
-        >
-          <div className="grid grid-cols-2 gap-2">
-            {NAV_SECTIONS.map((item) => {
-              const isActive = activeSection === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={publicLink(item.id, teamPage)}
-                  aria-current={isActive ? (teamPage ? "page" : "location") : undefined}
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex min-h-11 items-center px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-[#0972D3]/25 text-white border border-[#0972D3]/50"
-                      : "text-[#B6C2D1] hover:text-white hover:bg-white/5"
-                  }`}
-                >
-                  {t.nav[item.key]}
-                </a>
-              );
-            })}
-          </div>
-
-          <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row gap-3">
-            <a
-              onClick={() => setMobileOpen(false)}
-              href={REGISTRATION_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-[#FF9900] text-[#030B17] text-sm font-bold"
-            >
-              <span>{t.nav.join}</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </a>
-            <a
-              href="/login"
-              onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-lg border border-[#00CFFF]/40 text-sm font-semibold text-[#00CFFF] hover:text-white"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>{language === "id" ? "Masuk" : "Login"}</span>
-            </a>
-            <a
-              href="/committee"
-              onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center justify-center px-4 py-3 rounded-lg border border-white/15 text-sm font-medium text-[#B6C2D1] hover:text-white"
-            >
-              {language === "id" ? "Pengurus" : "Committee"}
-            </a>
-            <a
-              href="/admin"
-              onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center justify-center px-4 py-3 rounded-lg border border-white/15 text-sm font-medium text-[#B6C2D1] hover:text-white"
-            >
-              {t.nav.admin}
-            </a>
+        <nav id="mobile-menu" aria-label={navLabel} className={styles.menu}>
+          <div className={styles.sections}>{links}</div>
+          <div className={styles.account}>
+            <div className={styles.mobileActions}>{actions}</div>
+            <div className={styles.staff}>
+              <a href="/committee" onClick={closeMenu}>
+                {id ? "Pengurus" : "Committee"} <ChevronRight size={15} aria-hidden="true" />
+              </a>
+              <a href="/admin" onClick={closeMenu}>
+                {t.nav.admin} <ChevronRight size={15} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </nav>
       )}
