@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS kit_registrations (
+  member_id TEXT PRIMARY KEY NOT NULL,
+  registration_number TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  university_email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  full_name TEXT NOT NULL,
+  personal_email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  street TEXT NOT NULL,
+  building_number TEXT NOT NULL,
+  unit TEXT NOT NULL DEFAULT '',
+  rt TEXT NOT NULL,
+  rw TEXT NOT NULL,
+  postal_code TEXT NOT NULL CHECK(postal_code GLOB '[0-9][0-9][0-9][0-9][0-9]'),
+  village TEXT NOT NULL,
+  district TEXT NOT NULL,
+  city TEXT NOT NULL,
+  province TEXT NOT NULL,
+  tshirt TEXT NOT NULL CHECK(tshirt IN ('XS','S','M','L','XL','2XL')),
+  hoodie TEXT NOT NULL CHECK(hoodie IN ('XS','S','M','L','XL','2XL')),
+  confirmed_at TEXT NOT NULL
+);
