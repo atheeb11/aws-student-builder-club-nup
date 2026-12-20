@@ -15,7 +15,9 @@ const marker=(state,m,kind)=>{
  if(kind==='review')return m.ktmVerification+':'+m.verifiedAt;
  if(!kitReady(m))return;
  const kit=state.kitDistributions.find(k=>k.memberId===m.id);
- if(kind==='kit'&&m.builderKitStatus==='invited')return kit?.invitedAt;
+ // Older invitations may have no timestamp. Keep their marker stable until
+ // the invitation is withdrawn, completed or replaced by a new one.
+ if(kind==='kit'&&m.builderKitStatus==='invited'&&(!kit||kit.status==='invited'))return kit?.invitedAt||'legacy';
  if(kind==='registered'&&m.builderKitStatus==='registered')return kit?.registeredAt;
 };
 // Compare validated server accounts, including changes through the workspace API.
@@ -60,7 +62,7 @@ export async function queueWrite(env,state,revision,write,jobs,before=[]){
    const pending=await db.prepare(`SELECT id FROM club_outbox
     WHERE kind=? AND member=? AND address=? AND marker=? AND created>? LIMIT 1`)
     .bind(job.kind,job.member,notice.address,notice.tag,time()-604800).first();
-   check(!pending,409,'A dashboard email is already queued for this address. Delivery retries automatically.');
+   check(!pending,409,(job.kind==='kit'?'A kit invitation':'A dashboard email')+' is already queued for this address. Delivery retries automatically.');
   }
   items.push(db.prepare(`INSERT INTO club_outbox (id,kind,member,address,marker,created,due)
    SELECT ?,?,?,?,?,?,? WHERE COALESCE((SELECT revision FROM club WHERE id=1),0)=?`)
@@ -90,7 +92,8 @@ export async function deliver(env,mailer,limit=1){
   if(!job)break;
   const {state}=await readClub(env);
   const notice=noticeDetails(env,state,job);
-  if(now-job.created<604800 && notice && notice.tag===job.marker && notice.address===job.address){
+  const blocked=job.kind==='kit'&&identify(job.address,state).blocked;
+  if(!blocked && now-job.created<604800 && notice && notice.tag===job.marker && notice.address===job.address){
    try{
     const result=await mailer(env,await signedNotice(env,job.kind,job.id,notice.address,notice.number));
     if(result.sent!==true||result.id!==job.id)throw Error('No receipt');

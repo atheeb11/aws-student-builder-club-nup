@@ -27,6 +27,12 @@ function date(v){
 function audit(state,actor,action,target,details){
  state.auditLogs=[{id:id(),actorId:actor.id,actorName:actor.fullName,action,target,details,timestamp:stamp()},...state.auditLogs].slice(0,200);
 }
+function recordResend(state,actor,action,person){
+ const last=state.auditLogs.find(row=>row.action===action&&row.target===person.id);
+ const kit=action==='RESEND_KIT_LINK';
+ check(!last||Date.now()-Date.parse(last.timestamp)>=60000,429,'Please wait one minute between resends to this '+(kit?'member.':'officer.'));
+ audit(state,actor,action,person.id,(kit?'Builder Kit':'Dashboard')+' email queued for '+person.fullName);
+}
 function alert(state,recipientId,title,message,category='approval'){
  state.notifications=[{id:id(),recipientId,title,message,category,read:false,createdAt:stamp()},...state.notifications].slice(0,500);
 }
@@ -64,12 +70,20 @@ function kit(state,a,b){
   audit(state,a,'KIT_FORM','Builder Kits',state.kitFormUrl?'External form updated':'Club registration enabled');
   return;
  }
- const op=choice(b.op,['kit.invite','kit.collect','kit.undo']);
- check(permits(a,'builder_kit',op==='kit.collect'?'edit':op==='kit.invite'?'create':'manage'));
+ const op=choice(b.op,['kit.invite','kit.resend','kit.collect','kit.undo']);
+ if(op==='kit.resend')check(isPresident(a));
+ else check(permits(a,'builder_kit',op==='kit.collect'?'edit':op==='kit.invite'?'create':'manage'));
  const m=state.members.find(x=>x.id===b.id);
  check(m&&kitReady(m),409,'Only active members with an approved KTM are eligible.');
  const previous=m.builderKitStatus;
  check(previous===b.previous,409,'This record changed. Refresh before continuing.');
+ if(op==='kit.resend'){
+  check(previous==='invited',409,'Only members still waiting to register can receive another invitation.');
+  check(m.email===b.expectedEmail&&m.registrationNumber===b.expectedNumber,409,'Member details changed. Refresh and check the recipient again.');
+  check(identify(m.email,state).member?.registrationNumber===m.registrationNumber,409,'Check that the member can sign in with their university email.');
+  recordResend(state,a,'RESEND_KIT_LINK',m);
+  return;
+ }
  const item=state.kitDistributions.find(x=>x.memberId===m.id);
  let note='';
  if(op==='kit.invite'){
@@ -241,9 +255,7 @@ export function operate(state,a,b){
   check(person.status==='active'&&identity.role==='committee'&&identity.accountId===person.id,
    409,'Only active committee members who can sign in can receive a dashboard link.');
   check(person.email===b.expectedEmail,409,'The university email changed. Refresh and check the address again.');
-  const last=state.auditLogs.find(row=>row.action==='RESEND_COMMITTEE_LINK'&&row.target===person.id);
-  check(!last||Date.now()-Date.parse(last.timestamp)>=60000,429,'Please wait one minute between resends to this officer.');
-  audit(state,a,'RESEND_COMMITTEE_LINK',person.id,'Dashboard email queued for '+person.fullName);
+  recordResend(state,a,'RESEND_COMMITTEE_LINK',person);
  }else if(b.op==='access'){
   check(isPresident(a)&&b.id!==a.id);
   const person=state.committee.find(c=>c.id===b.id);

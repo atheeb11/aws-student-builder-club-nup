@@ -162,6 +162,10 @@ async function route(req,env,ctx){
    if(body.op==='access')jobs=activationNotices(previous,next,revision);
    if(body.op==='access.resend')jobs=[{kind:'committee',member:body.id,resend:true}];
    if(body.op==='kit.invite')jobs=[{kind:'kit',member:body.id}];
+   if(body.op==='kit.resend'){
+    check(noticesOn(env)&&configured(env),503,'Kit email is temporarily unavailable. Please try again later.');
+    jobs=[{kind:'kit',member:body.id,resend:true}];
+   }
    if(body.op==='member.add')jobs=[{kind:'receipt',member:body.member.id}];
    const version=await commit(next,revision,jobs);
    return json({state:projection(next,actor),revision:version});
