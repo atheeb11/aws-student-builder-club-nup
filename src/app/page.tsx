@@ -23,6 +23,22 @@ export default function HomePage() {
   const { language } = useLanguage();
   const { data } = useClubData();
 
+  // The saved language can reflow sections above a direct link during hydration.
+  // Only align a target still next to the header, never pull a reader back up.
+  React.useEffect(() => {
+    if (!location.hash || !window.matchMedia("(pointer: coarse)").matches) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) return;
+    const frame = requestAnimationFrame(() => {
+      const top = target.getBoundingClientRect().top;
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop);
+      const delta = Math.abs(top - padding - margin);
+      if (delta > 1 && delta < 48) target.scrollIntoView({ behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [language]);
+
   const activeAnnouncement = data.announcements.find((a) => a.active);
 
   return (
@@ -30,7 +46,7 @@ export default function HomePage() {
       <Navbar />
 
       {activeAnnouncement && (
-        <div className="mt-20 bg-[#0972D3] text-white text-xs sm:text-sm py-2.5 px-4 text-center flex items-center justify-center gap-2">
+        <div className="mt-(--site-header-height) bg-[#0972D3] text-white text-xs sm:text-sm py-2.5 px-4 text-center flex items-center justify-center gap-2">
           <Megaphone className="w-4 h-4 text-[#FF9900] shrink-0" />
           <span className="font-bold">{activeAnnouncement.title[language]}:</span>
           <span>{activeAnnouncement.message[language]}</span>
@@ -50,7 +66,7 @@ export default function HomePage() {
         ) : (
           <div className="border-b border-slate-200 bg-[#F3F6F9]">
             <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-14 md:py-16 lg:px-8">
-              <section id="events" className="scroll-mt-28">
+              <section id="events" className="scroll-mt-6">
                 <h2 className="flex items-center gap-3 text-2xl font-bold text-[#071426]">
                   <CalendarDays className="text-[#085FAE]" />
                   {language === "id" ? "Jadwal kegiatan" : "Upcoming events"}
@@ -62,7 +78,7 @@ export default function HomePage() {
                   {language === "id" ? "Lihat sumber belajar" : "Browse learning resources"} <ArrowUpRight size={16} />
                 </a>
               </section>
-              <section id="projects" className="scroll-mt-28 border-t border-slate-300 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-14">
+              <section id="projects" className="scroll-mt-6 border-t border-slate-300 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-14">
                 <h2 className="flex items-center gap-3 text-2xl font-bold text-[#071426]">
                   <FolderGit2 className="text-[#085FAE]" />
                   {language === "id" ? "Proyek mahasiswa" : "Student projects"}

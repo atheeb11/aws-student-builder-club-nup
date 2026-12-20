@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --site-header-height: 4rem;
   --font-inter: "Inter Variable";
   --font-dm-sans: "DM Sans Variable";
   --aws-orange: #FF9900;
@@ -31,14 +32,17 @@
   --font-display: "Amazon Ember", var(--font-dm-sans), var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 84px;
+@media (min-width: 48rem) {
+  :root { --site-header-height: 5rem; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+html {
+  scroll-padding-top: calc(var(--site-header-height) + 4px);
+}
+
+@media (min-width: 64rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html {
-    scroll-behavior: auto;
+    scroll-behavior: smooth;
   }
 }
 
@@ -46,7 +50,7 @@ body {
   background-color: var(--aws-deep);
   color: var(--aws-white);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
