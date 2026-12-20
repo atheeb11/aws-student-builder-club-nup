@@ -1,6 +1,6 @@
 "use client";
 
-import {FormEvent,useRef,useState} from "react";
+import {FormEvent,useLayoutEffect,useRef,useState} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {ArrowLeft,ArrowRight,Check,CheckCircle2,Eye,EyeOff,LogOut,Maximize2,ShieldCheck,X} from "lucide-react";
@@ -25,15 +25,36 @@ async function post(path:string,body:object):Promise<Result>{
 function Photo(){
  return <Image src={kitPhoto} width={800} height={504} alt="AWS Student Builder Group kit with purple T-shirt, black hoodie, notebook and accessories" className="kf-photo" loading="eager"/>;
 }
+// Garment measurements from the supplied charts, in inches, ordered XS to 2XL.
+const measurements = {
+ tshirt: {length:["27","28","29","30","31","32"],width:["16½","18","20","22","24","26"]},
+ hoodie: {length:["25½","26⅜","27½","28⅝","29¾","30⅞"],width:["18","19½","21½","23½","25½","27½"]},
+};
 function Garment({kind,choice,onChange,t}:{kind:"tshirt"|"hoodie";choice:string;onChange:(s:string)=>void;t:Translate}){
  const shirt=kind==="tshirt",caption=shirt?t("T-shirt","Kaos"):"Hoodie";
  const src="/images/kit/"+(shirt?"t-shirt":"hoodie")+".webp";
  const dialog=useRef<HTMLDialogElement>(null);
  const chart=<Image src={src} width={shirt?625:645} height={shirt?581:522} alt={caption+t(" size chart in inches"," tabel ukuran dalam inci")}/>;
  return <section className="kf-garment">
-  <button type="button" className="kf-chart" onClick={()=>dialog.current?.showModal()}>{chart}<span><Maximize2 size={14}/>{t("Enlarge chart","Perbesar tabel")}</span></button>
-  <dialog ref={dialog} className="kf-dialog" aria-label={caption} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
-   <button type="button" onClick={()=>dialog.current?.close()}>{t("Close","Tutup")}<X size={17}/></button>{chart}
+  <button type="button" className="kf-chart" aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>{chart}<span><Maximize2 size={14}/>{t("View size chart","Lihat tabel ukuran")}</span></button>
+  <dialog ref={dialog} className="kf-dialog" aria-labelledby={kind+"-title"} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+   <header className="kf-row">
+    <h2 id={kind+"-title"}>{caption}</h2>
+    <button type="button" onClick={()=>dialog.current?.close()}>{t("Close","Tutup")}<X size={17}/></button>
+   </header>
+   <table>
+    <caption>{t("Measurements in inches","Ukuran dalam inci")}</caption>
+    <thead><tr>
+     <th scope="col">{t("Size","Ukuran")}</th><th scope="col">{t("Chest","Lingkar dada")}</th>
+     <th scope="col">{t("Width","Lebar")}</th><th scope="col">{t("Length","Panjang")}</th>
+    </tr></thead>
+    <tbody>{sizes.map((s,i)=><tr key={s} className={choice===s?"chosen":undefined}>
+     <th scope="row">{s}</th><td>{chest[i]}</td>
+     <td>{measurements[kind].width[i]}</td><td>{measurements[kind].length[i]}</td>
+    </tr>)}</tbody>
+   </table>
+   <p>{t("Measure around the fullest part of your chest.","Ukur lingkar dada pada bagian terlebar.")}</p>
+   <p>{t("Lay the garment flat. Measure width one inch below the armholes and length from the top of the shoulder to the back hem.","Bentangkan pakaian. Ukur lebar satu inci di bawah ketiak dan panjang dari titik tertinggi bahu hingga ujung bawah bagian belakang.")}</p>
   </dialog>
   <fieldset><legend>{caption}</legend><p>{t("Chest circumference in inches","Lingkar dada dalam inci")}</p>
    <div className="kf-options">{sizes.map((s,i)=><label key={s} className={choice===s?"chosen":""}>
@@ -63,15 +84,23 @@ export default function KitForm(){
  const [expired,setExpired]=useState(false);
  const submission=useRef(false);
  const body=useRef<HTMLDivElement>(null);
+ const progress=useRef<HTMLOListElement>(null);
+ const previousStep=useRef(step);
  const member=session?.member;
  const account=session?.email||"";
  const dashboard=dashboardURL(session?.role||"member");
  const authorized=hasKitAccess(member);
  const steps=[t("Verify account","Verifikasi"),t("Contact & address","Kontak & alamat"),t("Kit sizes","Ukuran"),t("Review & submit","Konfirmasi")];
  const wait=t("Please wait…","Mohon tunggu…");
+ // Position the new step before paint, even when the previous step was much taller.
+ useLayoutEffect(()=>{
+  if(previousStep.current===step)return;
+  previousStep.current=step;
+  body.current?.focus({preventScroll:true});
+  progress.current?.scrollIntoView({block:"start",behavior:"instant"});
+ },[step]);
  function move(n:number){
   setError("");setInvalid("");setConfirmed(false);setStep(n);
-  requestAnimationFrame(()=>{body.current?.focus({preventScroll:true});body.current?.scrollIntoView({block:"start",behavior:"instant"})});
  }
  function change(k:keyof KitData,v:string){setData(d=>({...d,[k]:v}));setInvalid("");setError("");setConfirmed(false)}
  function field(k:ContactKey){
@@ -146,14 +175,14 @@ export default function KitForm(){
     <div><button type="button" onClick={()=>setLanguage(id?"en":"id")}>{id?"English":"Bahasa Indonesia"}</button>
     {session?.role&&<button type="button" onClick={logout}><LogOut size={15}/>{t("Sign out","Keluar")}</button>}</div>
    </nav>
-   <article>
+   <article className={step===0?"kf-entry":undefined}>
     <Image className="kf-header" src="/images/kit/header.png" width={1600} height={400} alt="AWS Student Builder Club • Nusa Putra University • Member Registration & Kit Distribution Form" loading="eager"/>
-    <ol className="kf-tabs">{steps.map((label,i)=><li key={i} aria-current={step===i?"step":undefined} className={step>i?"done":""}><b>{step>i?<Check size={15}/>:("0"+(i+1))}</b>{label}</li>)}</ol>
+    <ol ref={progress} className="kf-tabs">{steps.map((label,i)=><li key={i} aria-current={step===i?"step":undefined} className={step>i?"done":""}><b>{step>i?<Check size={15}/>:("0"+(i+1))}</b>{label}</li>)}</ol>
     <div className="kf-content" tabIndex={-1} ref={body}>
-     {step===0&&<div className="kf-hero"><div><h1>AWS Student Builder Kit</h1><p>{t("Sign in with the university email you used to join the club. Then verify your registration number to unlock the kit form.","Masuk dengan email universitas yang Anda gunakan untuk mendaftar klub. Verifikasi nomor pendaftaran untuk membuka formulir kit.")}</p></div><Photo/></div>}
+     {step===0&&<div className="kf-hero"><div><h1>AWS Student Builder Kit</h1>{!session?.role&&<p>{t("Use the university email you registered with, then verify your club registration number.","Gunakan email universitas yang terdaftar, lalu verifikasi nomor pendaftaran klub Anda.")}</p>}</div><Photo/></div>}
      {loading?<p role="status">{t("Checking your account…","Memeriksa akun…")}</p>:problem||expired?<div role="alert"><p>{localizedError(problem||error,id)}</p><button className="kf-link" onClick={()=>location.reload()}>{t("Reload form","Muat ulang")}</button></div>:
      !session?.role?<form onSubmit={submit}>
-      <h2>{t("University sign-in","Masuk dengan email universitas")}</h2>
+      <h2>{t("University sign-in","Masuk dengan email kampus")}</h2>
       {sent?<><p>{t("Enter the eight-digit code sent to","Masukkan delapan digit kode yang dikirim ke")} <b>{email}</b>. {t("It expires in 10 minutes.","Kode berlaku 10 menit.")}</p>
        <div className="kf-inline"><label className="kf-field">{t("Sign-in code","Kode masuk")}<input required autoFocus name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{8}" value={code} readOnly={busy} onChange={e=>setCode(codeDigits(e.target.value))}/></label>{next(t("Sign in","Masuk"))}</div>
        <button type="button" className="kf-link" disabled={busy} onClick={()=>{setSent(false);setCode("");setError("")}}>{t("Change email or request another code","Ubah email atau minta kode baru")}</button></>:
@@ -191,7 +220,7 @@ export default function KitForm(){
        <h1>{t("Choose your sizes","Pilih ukuran Anda")}</h1><p>{t("Select one size for each item. The two sizes can be different. All measurements are in inches.","Pilih satu ukuran untuk setiap item. Ukuran dapat berbeda. Semua ukuran dalam inci.")}</p>
        <Garment kind="tshirt" t={t} choice={data.tshirt} onChange={v=>change("tshirt",v)}/>
        <Garment kind="hoodie" t={t} choice={data.hoodie} onChange={v=>change("hoodie",v)}/>
-       <div className="kf-note"><div><strong>{t("How to read the charts","Cara membaca tabel")}</strong><p>{t("Measure around the fullest part of your chest. Between sizes? Lay a similar item flat and compare its width and length with the upper chart.","Ukur lingkar dada pada bagian terlebar. Jika ragu, bentangkan pakaian serupa dan bandingkan lebar serta panjangnya dengan tabel atas.")}</p></div></div>
+       <div className="kf-note"><div><strong>{t("How to read the charts","Cara membaca tabel")}</strong><p>{t("Measure around the fullest part of your chest. Between sizes? Lay a similar item flat and compare its width and length with the size chart.","Ukur lingkar dada pada bagian terlebar. Jika ragu, bentangkan pakaian serupa dan bandingkan lebar serta panjangnya dengan tabel ukuran.")}</p></div></div>
        {controls(t("Review details","Periksa data"))}
       </>}
       {step===3&&<>
