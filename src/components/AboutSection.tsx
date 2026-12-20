@@ -1,10 +1,9 @@
 "use client";
 
-import { publicLink } from "@/lib/publicRoutes";
 import React, { useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Eye, Target, ArrowRight } from "lucide-react";
+import { ChevronDown, Eye, Target, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
 
@@ -61,81 +60,52 @@ export function AboutSection() {
   const [openVision, setOpenVision] = useState(true);
   const [openMission, setOpenMission] = useState(false);
 
-  const aboutPhotoUrl = data.settings.aboutPhotoUrl?.trim();
-  const portraits = data.team.filter(member => member.photoUrl);
-
   return (
     <section
       id="about"
-      className="relative overflow-x-clip py-24 sm:py-28 bg-white text-[#232F3E] bg-aws-grid-light"
+      className="relative overflow-x-clip py-16 sm:py-20 lg:py-24 bg-white text-[#232F3E] bg-aws-grid-light"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          {/* Left Column: Club photographs */}
-          <motion.div
-            initial={false}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.6 }}
-            className="lg:col-span-6"
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-center lg:gap-x-16 lg:gap-y-12">
+          <div
+            role="group"
+            aria-label={language === "id" ? "Kolaborasi klub dan universitas" : "Club and university collaboration"}
+            className="mx-auto grid w-full max-w-[34rem] grid-cols-[30fr_6fr_54fr] items-center gap-x-[5%]"
           >
-            {aboutPhotoUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={aboutPhotoUrl}
-                alt="AWS Student Builder Club Nusa Putra University Team"
-                className="w-full h-auto block object-cover"
-              />
-            ) : (
-              <figure className="mx-auto max-w-xl">
-                <div className="flex items-center gap-5 mb-5">
-                  <Image src="/images/aws-sbc-logo.png" alt="AWS Student Builder Club" width={76} height={76} className="h-16 w-16 object-contain" />
-                  <span aria-hidden="true" className="w-px h-10 bg-slate-200" />
-                  <Image src="/images/nusa-putra-logo.jpg" alt="Nusa Putra University" width={170} height={72} className="h-14 w-36 object-contain" />
-                </div>
-                <div className="grid grid-cols-5 gap-1 sm:gap-2">
-                  {portraits.map(member => (
-                    <Image key={member.id}
-                      src={member.photoUrl!.replace("/images/team/", "/images/portraits/")}
-                      width={150} height={190} alt={member.fullName}
-                      className="aspect-[4/5] w-full rounded-sm object-cover object-top" />
-                  ))}
-                </div>
-                <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-                  <span className="text-slate-600">{t.about.teamCaption}</span>
-                  <a href={publicLink("team")} className="inline-flex items-center gap-2 font-semibold text-[#085FAE] hover:underline">
-                    {t.about.teamLink} <ArrowRight size={16} />
-                  </a>
-                </figcaption>
-              </figure>
-            )}
-          </motion.div>
+            <Image
+              src="/images/aws-sbc-logo.png"
+              alt="AWS Student Builder Club"
+              width={522}
+              height={552}
+              className="h-auto w-full"
+            />
+            <X aria-hidden="true" strokeWidth={1.5} className="h-auto w-full text-slate-500" />
+            <Image
+              src="/images/nusa-putra-logo.jpg"
+              alt="Nusa Putra University"
+              width={588}
+              height={174}
+              className="h-auto w-full mix-blend-multiply"
+            />
+          </div>
 
-          {/* Right Column: Narrative, 3 Benefits, Expandable Vision & Mission */}
-          <motion.div
-            initial={false}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.6 }}
-            className="lg:col-span-6 space-y-8"
-          >
-            <div className="space-y-4">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-[#0972D3]/10 text-[#065898] text-xs font-bold uppercase tracking-widest">
-                {t.about.badge}
+          <div className="space-y-4">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-[#0972D3]/10 text-[#065898] text-xs font-bold uppercase tracking-widest">
+              {t.about.badge}
+            </span>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#071426] leading-[1.12]">
+              {t.about.headingLine1}
+              <span className="block text-[#075C9F] mt-1">
+                {t.about.headingLine2}
               </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#071426] leading-[1.12]">
-                {t.about.headingLine1}
-                <span className="block text-[#075C9F] mt-1">
-                  {t.about.headingLine2}
-                </span>
-              </h2>
-              <p className="text-base sm:text-lg text-[#232F3E]/85 leading-relaxed">
-                {t.about.description}
-              </p>
-            </div>
+            </h2>
+            <p className="text-base sm:text-lg text-[#232F3E]/85 leading-relaxed">
+              {t.about.description}
+            </p>
+          </div>
 
-            {/* 3 Illustrated Benefits */}
-            <div className="space-y-4">
+          <div className="space-y-5 lg:col-span-2">
+            <div className="grid gap-4 lg:grid-cols-3">
               {t.about.benefits.map((benefit, idx) => (
                 <div
                   key={benefit.title}
@@ -155,7 +125,7 @@ export function AboutSection() {
             </div>
 
             {/* Separate Expandable Vision & Mission */}
-            <div className="space-y-3 pt-2">
+            <div className="grid items-start gap-4 lg:grid-cols-2">
               {/* Vision */}
               <div className="rounded-xl border border-[#232F3E]/12 bg-white overflow-hidden">
                 <button
@@ -231,7 +201,7 @@ export function AboutSection() {
                 </AnimatePresence>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
