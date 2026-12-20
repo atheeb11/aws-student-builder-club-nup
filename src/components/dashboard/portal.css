@@ -229,14 +229,6 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
 .club-member .club-pagehead>div:first-child{min-width:0}
 .club-member-info,.club-member-links{display:grid;gap:24px;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:stretch}
 .club-member-links{margin-top:24px}
-.club-pass{isolation:isolate;position:relative;background:#102940;overflow:hidden;border-radius:16px;min-width:0;min-height:310px;color:#fff;display:flex;box-shadow:0 6px 12px -8px #10294057}
-.club-ridge{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
-.club-pass::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#102940 0%,#102940eb 25%,#1029406b 55%,transparent 79%);z-index:-1}
-.club-pass-text{display:flex;flex-direction:column;justify-content:space-between;gap:26px;min-width:0;padding:clamp(22px,2.5vw,32px);width:100%}
-.club-pass-text p{font-size:10.5px;color:#c8d7e6;letter-spacing:.11em;text-transform:uppercase;font-weight:600;margin-bottom:6px}
-.club-pass-text>div:nth-child(2) p{color:#ffc56c}
-.club-pass-text strong{display:block;max-width:88%;font-size:clamp(23px,2.1vw,31px);font-weight:610;letter-spacing:-.038em;line-height:1.18;text-wrap:balance;text-shadow:0 1px 5px #102940aa;overflow-wrap:anywhere}
-.club-pass-text code{color:white;font:500 15px/1.5 ui-monospace,'Courier New',monospace;letter-spacing:.045em;overflow-wrap:anywhere;user-select:all}
 .club-summary,.club-enrol{padding:clamp(22px,2.3vw,30px);display:flex;gap:16px}
 .club-summary{flex-direction:column;justify-content:space-between}
 .club-summary dl>div,.club-profile dl>div{display:flex;align-items:center;gap:16px;justify-content:space-between;font-size:13px;min-height:46px;padding-block:12px}
@@ -291,7 +283,6 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
   .club-pop{max-height:calc(100dvh - 76px)}
   .club-searchbox{margin-top:5dvh;max-height:90dvh}
   .club-member-info,.club-member-links{gap:17px;grid-template-columns:minmax(0,1.09fr) minmax(0,1fr)}
-  .club-pass-text{padding:24px}
   .club-member .club-wrap{width:calc(100% - 44px)}
   .club-member-links .club-resource{grid-template-columns:1fr auto;gap:2px}
   .club-resource span{grid-column:1}
@@ -312,8 +303,6 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
   .club-programs ul{padding-inline:16px}
   .club-member main{max-width:570px}
   .club-member-info,.club-member-links{grid-template-columns:minmax(0,1fr)}
-  .club-pass{min-height:clamp(228px,59vw,320px)}
-  .club-pass-text{gap:20px}
   .club-member .club-pagehead{align-items:flex-start;flex-direction:column;margin-bottom:20px}
   .club-member-links{margin-top:17px}
   .club-member-links section>a{min-height:52px}
@@ -385,15 +374,9 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
   .club-member .club-pagehead .club-btn{flex:1 1 0;white-space:normal;min-height:44px}
   .club-summary dl>div{flex-wrap:wrap;gap:4px 12px}
   .club-summary dd{margin-left:auto}
-  .club-pass-text strong[data-long=true]{font-size:19px;max-width:100%}
   .club-account img{width:30px;height:30px}
   .club-account::before{display:none}
   .club-member main{padding-top:26px}
-  .club-pass{aspect-ratio:auto;min-height:228px}
-  .club-pass-text{padding:20px;gap:22px}
-  .club-pass-text p{font-size:9.5px}
-  .club-pass-text code{font-size:13px}
-  .club-pass-text strong{font-size:22px;max-width:88%}
   .club-summary{padding:18px;gap:10px}
   .club-member .club-pagehead p{font-size:12px}
   .club-member .club-pagehead p svg{display:none}
@@ -405,7 +388,6 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
   .club-member>header .club-wrap{gap:4px}
   .club-member>header .club-actions{gap:0}
   .club-member .club-wrap{width:calc(100% - 28px)}
-  .club-pass-text{padding:18px}
   .club-figures button{padding-inline:12px}
   .club-btn{font-size:12px}
 }
@@ -425,12 +407,6 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
   .club-member:has([data-printable=true]) :is(header,.club-pagehead,.club-note,.club-summary,.club-member-links){display:none!important}
   .club-member:has([data-printable=true]){background:white;color:black;min-height:0}
   .club-member .club-member-info[data-printable=true]{display:block}
-  .club-member .club-pass{width:85.6mm;height:54mm;min-height:0;border-radius:3mm;print-color-adjust:exact;-webkit-print-color-adjust:exact;box-shadow:none;break-inside:avoid}
-  .club-member .club-pass-text{padding:4mm;gap:2mm}
-  .club-member .club-pass-text strong{font-size:12pt;line-height:1.12;max-width:90%}
-  .club-member .club-pass-text strong[data-long=true]{font-size:9pt}
-  .club-member .club-pass-text p{font-size:6.2pt;margin-bottom:1mm}
-  .club-member .club-pass-text code{font-size:8pt}
 }
 
 /* Committee, account access and distribution */
@@ -587,32 +563,17 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
 .ws-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(228px,100%),1fr));align-items:start;gap:13px}
 .ws-board h2{font-size:14px}
 .ws-board .ws-row{padding:15px 18px}
-.club-ui .ws-card{max-width:440px;margin:0 auto;width:100%;display:grid;gap:16px}
-.ws-id{position:relative;padding:22px;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between;min-height:234px;gap:20px;overflow:hidden;background:linear-gradient(116deg,#0e223a 14%,#183b5a 100%);color:white}
-.ws-id::after{position:absolute;content:"";width:240px;height:240px;border:1px solid #93adbf47;border-radius:50%;right:-125px;top:-120px;box-shadow:0 0 0 16px #93adbf13,0 0 0 33px #93adbf10,0 0 0 51px #93adbf0c;pointer-events:none}
-.ws-id small{color:#c5d7ea}
-.ws-id>div{display:flex;align-items:center;gap:14px;min-width:0;overflow-wrap:anywhere}
-.ws-id .club-brand{--wordmark-size:13px}
+.club-ui .ws-card{max-width:570px;margin:0 auto;width:100%;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px}
 @media(min-width:711px) and (max-width:1020px){
  .club-columns:has(.ws-card){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
-@media print{.club-pass .club-brand{--wordmark-size:8.5pt;min-height:0}}
-.ws-id>div>img{width:61px;height:74px;object-fit:cover;object-position:50% 16%;border-radius:7px}
-.ws-id strong{font-size:17px;font-weight:630;color:#fff}
-.ws-id p{color:#ffbe60;font-size:13px}
-.ws-id footer{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
-.ws-id code{font-size:12px}
-.ws-id svg{background:white;padding:5px;border-radius:4px;flex:none}
-@media print{
- .club-admin:has(.ws-card[data-enabled=true]){background:white}
- .club-admin:has(.ws-card[data-enabled=true]) :is(.club-header,.club-side,.club-pagehead,.ws-card .club-actions,.club-work *:not(:has(.ws-card),.ws-card,.ws-card *)){display:none!important}
- .club-admin:has(.ws-card[data-enabled=true]) :is(.club-work,.club-work *:has(.ws-card)){display:block;margin:0;padding:0}
- .ws-card{break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-}
-
 @media print {
-  .club-admin dialog.ws-dialog[open]:has(.ws-card){position:static;max-height:none;border:none;box-shadow:none;overflow:visible}
-  .ws-dialog:has(.ws-card)::backdrop{background:transparent}
+  body:has(.ws-card[data-enabled=true]) {background:white!important}
+  .club-ui:has(.ws-card[data-enabled=true]) {background:white!important;min-height:0}
+  .club-ui:has(.ws-card[data-enabled=true]) *:not(:has(.ws-card[data-enabled=true]),.ws-card[data-enabled=true],.ws-card[data-enabled=true] *) {display:none!important}
+  .club-ui *:has(.ws-card[data-enabled=true]),.club-ui dialog.ws-dialog[open]:has(.ws-card) {position:static!important;display:block!important;overflow:visible!important;min-height:0!important;height:auto!important;max-height:none!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:white!important}
+  .club-ui .ws-card>.club-actions,.ws-dialog:has(.ws-card)::backdrop{display:none!important}
+  .club-ui .ws-card{display:block;width:85.6mm;break-inside:avoid}
 }
 
 /* Exact values stay visible on screens without hover. */

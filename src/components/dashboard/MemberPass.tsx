@@ -1,31 +1,74 @@
-import {ClubBrand} from "./PortalUI";
+import {useId} from "react";
+import {ClubWordmark} from "../ClubWordmark";
+import type {Card} from "@/lib/cards";
+import {Portrait} from "./Portrait";
+import s from "./card.module.css";
 
-// Contour lines and two ridges, drawn as one scalable print illustration.
-const ridge = <svg viewBox="0 0 540 322" className="club-ridge" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-    <circle cx="429" cy="105" r="41" fill="#f9a637"/>
-    <g fill="none" stroke="#a2bdd7" strokeWidth=".7" opacity=".23">
-      {[55,72,90,109,130,154,180].map(r=><circle key={r} cx="429" cy="105" r={r}/>)}
+export function Lines({sweep=true}:{sweep?:boolean}) {
+  const id=useId();
+  return <svg className={s.lines} viewBox="0 0 1582 994" aria-hidden="true">
+    <defs>
+      <linearGradient id={id}><stop stopColor="#1258a8" stopOpacity="0"/><stop offset="1" stopColor="#47a2ff" stopOpacity=".55"/></linearGradient>
+      <linearGradient id={id+"a"}><stop stopColor="#ff8114"/><stop offset=".55" stopColor="#ffa20c"/><stop offset="1" stopColor="#ff8015"/></linearGradient>
+    </defs>
+    <g fill="none" stroke={"url(#"+id+")"} strokeWidth="1.7">
+      {Array.from({length:29},(_,i)=><path key={i} d={['M',720,570+4*i,'C',1190,280+5*i,950+10*i,30+16*i,1640,-253+18*i].join(' ')}/>)}
     </g>
-    <path fill="#305273" d="M102 232 215 190 254 162 295 154 349 119 365 124 398 99 410 106 426 106 447 125 465 131 511 162 540 155V322H102Z"/>
-    <path fill="#183956" d="M398 99 410 106 426 106 447 125 465 131 511 162 540 155V290H378L396 153 383 145 410 131 394 119 402 112Z"/>
-    <path fill="#12304e" d="M33 277 265 197 310 204 344 172 362 170 377 157 398 166 439 137 456 134 481 104 493 104 527 79 540 82V322H33Z"/>
-    {Array.from({length:26},(_,i)=>
-      <path key={i} d={`M 115 ${256+6*i} C 231 ${257+5*i} 297 ${180+10*i} 373 ${190+6*i} S 480 ${109+i*9} 555 ${94+i*10}`} stroke="#6fa0b5" strokeOpacity=".48" strokeWidth=".8" fill="none"/>)}
-    <path d="M0 160 C125 173 188 304 371 241 S486 236 540 225V322H0Z" fill="#102940"/>
-    {Array.from({length:16},(_,i)=>
-      <path key={i} d={`M110 ${215+7*i} Q 267 ${283+8*i} 390 ${247+9*i} T 570 ${238+6*i}`} stroke="#6892a6" strokeWidth=".8" opacity=".4" fill="none"/>)}
+    {sweep && <path fill={"url(#"+id+"a)"} d="M585 772C814 553 1283 316 1582 339L1582 361C1328 347 897 552 591 772Z"/>}
   </svg>;
+}
 
-export function MemberPass({name,registration,caption,numberLabel}:{name:string;registration:string;caption:string;numberLabel:string}){
-  return <article className="club-pass">
-    {ridge}
-    <div className="club-pass-text">
-      <div className="club-pass-brand"><ClubBrand/></div>
-      <div>
-        <p>{caption}</p>
-        <strong data-long={name.length>42}>{name}</strong>
+function Chip(){
+  const id=useId();
+  return <svg aria-hidden="true" className={s.chip} viewBox="0 0 170 134">
+    <defs>
+      <linearGradient id={id} x1="0" y1="1" x2="1" y2=".12">
+        {['#ffde94','#a97940','#ffe6ad','#c59650','#fff0c0','#d1a164','#ffe5ae'].map((color,i)=><stop key={color} offset={i/6} stopColor={color}/>)}
+      </linearGradient>
+    </defs>
+    <rect x="2" y="2" width="166" height="130" rx="19" fill={"url(#"+id+")"} stroke="#ffe7b8" strokeWidth="2"/>
+    <path d="M48 2 74 26V40M122 2 96 26V40M2 43H40L51 54M168 43H130L119 54M2 68H51M119 68H168M2 93H40L51 82M168 93H130L119 82M48 132 74 106V96M122 132 96 106V96M65 40H105Q119 40 119 54V82Q119 96 105 96H65Q51 96 51 82V54Q51 40 65 40Z" stroke="#6d482e" strokeWidth="2.4" fill="none"/>
+  </svg>;
+}
+
+function Seal({name}:{name:string}){
+  const words=name.trim().split(/\s+/);
+  const letters=[words[0],...(words.length>1?[words.at(-1)!]:[])].map(w=>Array.from(w)[0]).join("").toUpperCase();
+  return <div className={s.seal} aria-hidden="true">
+    <svg viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="99" fill="#031934" stroke="#ddab64" strokeWidth=".7"/>
+      <g fill="none" stroke="#7eb3ed" strokeWidth=".5" opacity=".7">
+        {Array.from({length:45},(_,i)=><ellipse key={i} cx="100" cy="100" rx="71" ry="95" transform={"rotate("+i*4+" 100 100)"}/>)}
+      </g>
+      <circle cx="100" cy="100" r="68" fill="#0b2a51" stroke="#ffd892" strokeWidth="1"/>
+      <path d="M56 119 Q99 144 145 118 Q107 158 56 119M132 116Q145 111 149 115Q149 122 141 128L145 118Z" fill="#ff9900"/>
+    </svg>
+    <span>{letters}</span>
+  </div>;
+}
+
+export function MemberPass({card, inactive, id=false}:{card:Card;inactive?:string;id?:boolean}) {
+  const officer=card.kind==="committee";
+  const length=card.name.length;
+  const size=length>80?2.9:length>60?3.35:length>42?4.1:length>30?4.7:length>16?5.4:6.43;
+  const receipt=!!inactive&&!officer;
+  return <div className={s.frame}>
+    <article className={s.face}>
+      <Lines/>
+      {card.portrait?<div className={s.portrait}><Portrait src={card.portrait}/></div>:<Seal name={card.name}/>}
+      <div className={s.brand}><ClubWordmark/></div>
+      <div className={s.person}>
+        <strong style={{fontSize:size+"cqw"}}>{card.name}</strong>
+        <span data-wide={card.title.length>15}>{receipt?(id?"Bukti pendaftaran":"Registration receipt"):id&&!officer?"Anggota Klub":card.title}</span>
+        <div data-wide={card.team.length>23}>{inactive||(!officer&&id?"Keanggotaan Mahasiswa":card.team)}</div>
       </div>
-      <div><p>{numberLabel}</p><code>{registration}</code></div>
-    </div>
-  </article>;
+      <div className={s.details} data-student={!officer}>
+        <div><span>{officer?"Committee ID":receipt?(id?"Nomor pendaftaran":"Registration"):(id?"ID anggota":"Member ID")}</span>
+          <code style={card.number.length>22?{fontSize:(62/card.number.length)+"cqw"}:undefined}>{card.number}</code></div>
+        <div><span>{officer?"Term":"Status"}</span>
+          <b>{officer?"2026–27":inactive?(id?"Nonaktif":"Inactive"):id?"Aktif":"Active"}</b></div>
+        {!inactive&&<Chip/>}
+      </div>
+    </article>
+  </div>;
 }
