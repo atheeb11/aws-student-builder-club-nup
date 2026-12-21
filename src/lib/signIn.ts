@@ -2,6 +2,13 @@ export function universityEmail(value: string) {
   return value.length <= 104 && /^[a-z0-9]+(?:[._+-][a-z0-9]+)*@nusaputra\.ac\.id$/i.test(value);
 }
 
+// Manual registrations may predate the current AWS-UNP numbering scheme.
+export function clubNumber(value: unknown) {
+  if (typeof value !== "string") return "";
+  const number = value.trim();
+  return /^[a-z0-9][a-z0-9._/-]{2,71}$/i.test(number) ? number.toUpperCase() : "";
+}
+
 export function codeDigits(value: string) {
   return value.replace(/\D/g, "").slice(0, 8);
 }
