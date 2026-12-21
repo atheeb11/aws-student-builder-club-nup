@@ -162,9 +162,9 @@ export const translations = {
         "After the committee approves your student ID, we’ll send a separate Builder Kit link to your university email.",
       emailNotice:
         "Check your university inbox for your club registration number. You’ll need it for the kit form.",
-      ctaButton: "Open membership form",
+      ctaButton: "Start registration",
       qrTitle: "Scan to register",
-      qrSubtitle: "Use your phone to open the membership form.",
+      qrSubtitle: "Scan or tap to open the club’s registration page. You’ll upload your student ID on Google.",
     },
     gallery: {
       badge: "Gallery",
@@ -364,9 +364,9 @@ export const translations = {
         "Setelah pengurus menyetujui KTM, kami akan mengirim tautan khusus Builder Kit ke email kampusmu.",
       emailNotice:
         "Cek email kampus untuk melihat nomor pendaftaran anggota. Nomor ini diperlukan saat mengisi formulir kit.",
-      ctaButton: "Buka formulir anggota",
+      ctaButton: "Mulai pendaftaran",
       qrTitle: "Pindai untuk mendaftar",
-      qrSubtitle: "Pindai kode ini dengan ponsel untuk membuka formulir pendaftaran anggota.",
+      qrSubtitle: "Pindai atau ketuk kode untuk membuka halaman pendaftaran klub. Unggah KTM di formulir yang dihosting oleh Google.",
     },
     gallery: {
       badge: "Galeri",
