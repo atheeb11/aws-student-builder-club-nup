@@ -1,6 +1,7 @@
 export const KIT_URL = "/kit";
 export const CLUB_EMAIL = "awsbuildersclub.nusaputra@gmail.com";
-export const REGISTRATION_URL =
+export const REGISTRATION_URL = "https://aws-student-builder-club-nup.pages.dev/join";
+export const GOOGLE_REGISTRATION_URL =
   "https://script.google.com/macros/s/AKfycbyYEsFBATF9c5XH77AvLpRPqdTFvw3B1LonX-tyVKGkpc2XRjWXFON6veuIulWYj_8NTQ/exec";
 
 export const TEAM_POSITIONS = [
