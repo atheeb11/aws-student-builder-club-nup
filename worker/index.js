@@ -6,6 +6,7 @@ import {reviewRegistration} from './review.js';
 import {ingest,uploader} from './registrations.js';
 import {check,identify,projection,readClub,saveClub,university,update} from './access.js';
 import {committeeSignIn,dashboardURL,hasKitAccess,legacyMemberURL,legacySignIn,signInDestination} from '../src/lib/portalRoutes.ts';
+import {clubNumber} from '../src/lib/signIn.ts';
 import {KIT_URL} from '../src/lib/constants.ts';
 const pages=PAGES;
 const json=(body,status=200,headers={})=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',...headers}});
@@ -33,6 +34,16 @@ async function limit(db,key,seconds,maximum){
  const hit=await db.prepare('INSERT INTO throttle(key,hits,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 RETURNING hits').bind(keyHash,now()+seconds).first();
  check(hit.hits<=maximum,429,'Please wait before requesting another code.');
 }
+// Only a unique personal registration can select a mailbox. Officer IDs, kit
+// submissions and contact emails are never consulted when sending a code.
+function registrationEmail(state,number){
+ const matches=state.members.filter(m=>clubNumber(m.registrationNumber)===number);
+ if(matches.length!==1)return '';
+ const email=matches[0].email;
+ if(!university(email)||state.members.filter(m=>m.email===email).length!==1)return '';
+ return identify(email,state).role?email:'';
+}
+const challengeId=(token,number)=>hash(number?'member:'+number+':'+token:token);
 async function resolveIdentity(req,env){
  const token=readCookie(req,'session');
  if(/^[a-f0-9]{64}$/.test(token)){
@@ -91,16 +102,36 @@ async function route(req,env,ctx){
   return json({ok:true},200,{'Set-Cookie':cookie('session','',0)});
  }
  if(path==='/api/auth/send'&&method==='POST'){
-  const email=String((await readBody(req))?.email||'').trim().toLowerCase();
-  check(university(email),400,'Use your @nusaputra.ac.id university email.');
+  const input=await readBody(req);
+  const byNumber=input?.registrationNumber!==undefined;
+  const number=clubNumber(input?.registrationNumber);
+  let email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
+  if(byNumber)check(number&&input.email===undefined,400,'Enter your full club registration number.');
+  else check(university(email),400,'Use your @nusaputra.ac.id university email.');
   check(configured(env),503,'Email codes are not yet enabled.');
-  await limit(env.DB,'e:'+email,60,1);
   await limit(env.DB,'addr:'+ (req.headers.get('CF-Connecting-IP')||'unknown'),600,18);
+  if(byNumber){
+   await limit(env.DB,'reg:'+number,60,1);
+   email=registrationEmail((await readClub(env)).state,number);
+  }
   await env.DB.batch(['throttle','sessions','challenges'].map(table=>env.DB.prepare('DELETE FROM '+table+' WHERE expires<=?').bind(now())));
-  const challenge=random(),id=await hash(challenge);
-  const sent=await mailer(env,{op:'send',email,challenge:id});
-  check(sent.sent===true,503,'The email could not be sent. Please try again.');
+  const challenge=random(),id=await challengeId(challenge,number);
+  const sendCode=async()=>{
+   await limit(env.DB,'e:'+email,60,1);
+   const sent=await mailer(env,{op:'send',email,challenge:id});
+   check(sent.sent===true,503,'The email could not be sent. Please try again.');
+  };
+  if(!byNumber)await sendCode();
+  // Use the same response and browser cookie for unknown or blocked numbers.
+  // Their empty mailbox cannot pass verification or receive any mail.
   await env.DB.prepare('INSERT INTO challenges(digest,email,expires) VALUES(?,?,?)').bind(id,email,now()+600).run();
+  if(byNumber&&email){
+   const delivery=sendCode().catch(async error=>{
+    await env.DB.prepare("UPDATE challenges SET email='' WHERE digest=?").bind(id).run();
+    if(error.status!==429)console.warn('Registration sign-in email unavailable');
+   });
+   if(ctx?.waitUntil)ctx.waitUntil(delivery);else await delivery;
+  }
   return json({sent:true},200,{'Set-Cookie':cookie('challenge',challenge,600)});
  }
  if(path==='/api/auth/verify'&&method==='POST'){
@@ -110,19 +141,22 @@ async function route(req,env,ctx){
   check(/^\d{8}$/.test(code),400,'Enter all eight digits.');
   const token=readCookie(req,'challenge');
   check(/^[a-f0-9]{64}$/.test(token),401,'Request a new code in this browser.');
-  const digest=await hash(token);
+  const number=clubNumber(input?.registrationNumber);
+  const digest=await challengeId(token,number);
   const attempt=await env.DB.prepare('UPDATE challenges SET attempts=attempts+1 WHERE digest=? AND expires>? AND attempts<5 RETURNING email').bind(digest,now()).first();
   check(attempt,401,'Request a new code in this browser.');
+  check(university(attempt.email),401,'Invalid or expired code. Please try again.');
   const answer=await mailer(env,{op:'verify',code,email:attempt.email,challenge:digest});
   check(answer.verified===attempt.email&&answer.challenge===digest,401,'Invalid or expired code. Please try again.');
   const consumed=await env.DB.prepare('DELETE FROM challenges WHERE digest=? AND expires>? RETURNING email').bind(digest,now()).first();
   check(consumed,401,'Request a new code.');
   const {state}=await readClub(env);
+  if(number)check(registrationEmail(state,number)===consumed.email,401,'Request a new code.');
   const who=identify(consumed.email,state);
   check(who.role,403,'Account access is suspended. Please contact the president.');
   const session=random(),life=who.accountId?14400:43200;
   await env.DB.prepare('INSERT INTO sessions(digest,email,expires) VALUES(?,?,?)').bind(await hash(session),consumed.email,now()+life).run();
-  const result=json({destination:signInDestination(who,input?.intent)});
+  const result=json({destination:signInDestination(who,number?'member':input?.intent)});
   result.headers.append('Set-Cookie',cookie('session',session,life));
   result.headers.append('Set-Cookie',cookie('challenge','',0));
   return result;
