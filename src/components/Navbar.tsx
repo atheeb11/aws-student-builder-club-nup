@@ -130,7 +130,7 @@ export function Navbar({ teamPage = false }: { teamPage?: boolean }) {
 
   const actions = (
     <>
-      <a href="/login" className={styles.signIn} onClick={closeMenu}>
+      <a href={publicLink("login")} className={styles.signIn} onClick={closeMenu}>
         <UserRound size={17} strokeWidth={1.85} aria-hidden="true" />
         {id ? "Masuk" : "Sign in"}
       </a>

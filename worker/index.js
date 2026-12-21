@@ -1,3 +1,4 @@
+import {subscribe,manageSubscription,publicEvents,eventStats,publication,deliverEvents} from './events.js';
 import {issueCard,verifyCard} from './cards.js';
 import {ensureKit,matchMember,verification,validateKit,kitWrite,kitDetails} from './kit.js';
 import {activationNotices,deliver,noticesOn,queueWrite,signedNotice} from './notices.js';
@@ -68,7 +69,9 @@ async function route(req,env,ctx){
  if(path==='/api/registrations/deliver'){
   await uploader(req,env,hash);
   check(noticesOn(env),503,'Not configured.');
-  return json(await deliver(env,mailer,3));
+  const result=await deliver(env,mailer,3);
+  result.sent+=await deliverEvents(env,mailer,8);
+  return json(result);
  }
  if(path==='/api/registrations/import')return json(await ingest(req,env,hash,readBody));
  if(!get) {
@@ -77,6 +80,16 @@ async function route(req,env,ctx){
  }
  if(!api&&!['/admin','/member','/committee'].includes(path)){
   return env.ASSETS.fetch(req);
+ }
+ if(get&&path==='/api/events')return json({events:await publicEvents(env.DB)});
+ if(method==='POST'&&path.startsWith('/api/events/')){
+  check(Number(req.headers.get('Content-Length')||0)<2048,413);
+  const body=await readBody(req);
+  if(path==='/api/events/subscribe'){
+   check(configured(env),503,'Email unavailable.');
+   return json(await subscribe(env,mailer,body,await resolveIdentity(req,env),limit,req.headers.get('CF-Connecting-IP')||'unknown'));
+  }
+  if(path==='/api/events/manage')return json(await manageSubscription(env.DB,body));
  }
  if(get&&path==='/api/health'){
   await env.DB.prepare('SELECT (SELECT nim FROM member_registrations LIMIT 1), (SELECT revision FROM club WHERE id=1), (SELECT expires FROM sessions LIMIT 1), (SELECT attempts FROM challenges LIMIT 1), (SELECT hits FROM throttle LIMIT 1)').first();
@@ -95,7 +108,7 @@ async function route(req,env,ctx){
   const result=await mailer(env,enabled?await signedNotice(env):{op:'ready'});
   const notices=Boolean(enabled&&result.notices);
   const ok=Boolean(result.ready&&result.emailAvailable&&(!enabled||notices));
-  return json({ok,notices,branded:result.branded===true,committee:notices&&result.committee===true},ok?200:503);
+  return json({ok,notices,branded:result.branded===true,committee:notices&&result.committee===true,events:notices&&result.events===true},ok?200:503);
  }
  if(method==='POST'&&path==='/api/logout'){
   await env.DB.prepare('DELETE FROM sessions WHERE digest=?').bind(await hash(readCookie(req,'session'))).run();
@@ -194,6 +207,10 @@ async function route(req,env,ctx){
  check(person.accountId);
  const actor=state.committee.find(c=>c.id===person.accountId);
  if(path==='/api/kit/details'&&method==='POST')return json(await kitDetails(env.DB,state,actor,await readBody(req)));
+ if(path==='/api/events/stats'&&get){
+  check(person.role==='admin'||actor.permissions.events?.includes('publish'));
+  return json(await eventStats(env.DB));
+ }
  if(path==='/api/operations'&&method==='POST'){
    const body=await readBody(req);
    check(body?.revision===revision,409,'The workspace changed. Refresh the dashboard and try again.');
@@ -208,7 +225,13 @@ async function route(req,env,ctx){
     jobs=[{kind:'kit',member:body.id,resend:true}];
    }
    if(body.op==='member.add')jobs=[{kind:'receipt',member:body.member.id}];
-   const version=await commit(next,revision,jobs);
+   const publishing=body.op==='event.advance'&&body.status==='published';
+   const before=publishing?[await publication(env,next.events.find(e=>e.id===body.id),revision)]:[];
+   const version=await commit(next,revision,jobs,before);
+   if(publishing){
+    const send=deliverEvents(env,mailer,5).catch(()=>console.warn('Event delivery deferred to next sync'));
+    if(ctx?.waitUntil)ctx.waitUntil(send);else await send;
+   }
    return json({state:projection(next,actor),revision:version});
  }
  if(path==='/api/workspace'&&get)return json({state:projection(state,actor),revision});

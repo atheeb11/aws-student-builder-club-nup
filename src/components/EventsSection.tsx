@@ -1,5 +1,7 @@
 "use client";
 
+import { publicLink } from "@/lib/publicRoutes";
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Calendar,
@@ -16,32 +18,135 @@ import { SiteDialog } from "./SiteDialog";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
 import { WHATSAPP } from "./ClubSocialLinks";
-import { CLUB_EMAIL, EVENT_CATEGORIES } from "@/lib/constants";
+import { EVENT_CATEGORIES } from "@/lib/constants";
 import { ClubEvent, EventCategory } from "@/types/club";
+
+type PublishedEvent = {
+  id: string; title: string; mode: "In-Person" | "Online" | "Hybrid"; venue: string;
+  startDate: string; speaker: string; description: string; registrationUrl: string; feeIDR: number;
+};
+type EmailAction = {action: "confirm" | "unsubscribe"; token: string};
 
 export function WorkshopUpdates() {
   const { language } = useLanguage();
   const id = language === "id";
-  const subject = id ? "Pengingat lokakarya AWS berikutnya" : "Next AWS workshop reminder";
-  const message = id
-    ? "Halo Pengurus AWS Student Builder Club, mohon kabari saya melalui email ini saat tanggal dan tautan pendaftaran lokakarya berikutnya tersedia. Terima kasih."
-    : "Hello AWS Student Builder Club, please email me the date and registration link for the next workshop when they are available. Thank you.";
+  const tr = (en: string, indonesia: string) => id ? indonesia : en;
+  const [events, setEvents] = useState<PublishedEvent[]>([]);
+  const [unavailable, setUnavailable] = useState(false);
+  const [manage, setManage] = useState<EmailAction | null>(null);
+  const [status, setStatus] = useState<"idle" | "busy" | "pending" | "subscribed" | "removed" | "expired" | "limited" | "failed">("idle");
+  const busy = status === "busy";
+  useEffect(() => {
+    const controller = new AbortController();
+    async function refresh() {
+      if (document.hidden) return;
+      try {
+        const response = await fetch("/api/events", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw Error();
+        const result = await response.json();
+        if (!Array.isArray(result.events)) throw Error();
+        setEvents(result.events);
+        setUnavailable(false);
+      } catch {
+        if (!controller.signal.aborted) setUnavailable(true);
+      }
+    }
+    function readLink() {
+      const match = location.hash.match(/^#events\/(confirm|unsubscribe)\/([a-f0-9]{64})$/);
+      if (!match) return;
+      setManage({ action: match[1] === "confirm" ? "confirm" : "unsubscribe", token: match[2] });
+      setStatus("idle");
+      requestAnimationFrame(() => document.getElementById("event-alerts")?.scrollIntoView({ block: "center" }));
+    }
+    readLink();
+    void refresh();
+    const timer = window.setInterval(refresh, 120000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("hashchange", readLink);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      window.removeEventListener("hashchange", readLink);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    const email = new FormData(e.currentTarget).get("email");
+    setStatus("busy");
+    try {
+      const response = await fetch(manage ? "/api/events/manage" : "/api/events/subscribe", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(manage ?? { email, lang: language }),
+      });
+      if (response.status === 429) { setStatus("limited"); return; }
+      if (!response.ok && response.status !== 410) throw Error();
+      const result = await response.json();
+      if (manage) {
+        window.history.replaceState(null, "", "/#events");
+        setManage(null);
+      }
+      setStatus(response.status === 410 ? "expired" : result.unsubscribed ? "removed" : result.subscribed ? "subscribed" : "pending");
+    } catch { setStatus("failed"); }
+  }
+  const notices = {
+    pending: tr("If you’re new, check your inbox and confirm within 24 hours. Existing subscriptions stay active.", "Jika baru mendaftar, periksa kotak masuk dan konfirmasi dalam 24 jam. Langganan yang sudah aktif tetap berlaku."),
+    subscribed: tr("You’re subscribed. We’ll email you when the club publishes a new event.", "Langganan aktif. Kami akan mengirim email saat klub menerbitkan acara baru."),
+    removed: tr("You’ve unsubscribed from event emails.", "Anda sudah berhenti menerima email acara."),
+    expired: tr("This link has expired or was already used. You can request a new one below.", "Tautan kedaluwarsa atau sudah digunakan. Minta tautan baru di bawah ini."),
+    limited: tr("Please wait before trying again. If you just signed up, check your inbox.", "Tunggu sebelum mencoba lagi. Jika baru mendaftar, periksa kotak masuk Anda."),
+    failed: tr("We couldn’t save this request. Please try again later.", "Permintaan belum tersimpan. Silakan coba lagi nanti."),
+    idle: "", busy: "",
+  };
+  const button = manage?.action === "confirm" ? tr("Confirm subscription", "Konfirmasi langganan")
+    : manage ? tr("Unsubscribe", "Berhenti berlangganan") : tr("Notify me", "Beri tahu saya");
+  const finished = ["pending", "subscribed", "removed"].includes(status);
   return (
-    <div className="mt-3 max-w-lg text-left">
-      <p className="leading-relaxed text-slate-700">
-        {id
-          ? "Tanggal lokakarya berikutnya belum ditentukan. Kirim email yang sudah disiapkan untuk meminta pengingat, atau ikuti pengumuman di grup WhatsApp klub."
-          : "We haven’t set a date for the next workshop yet. Send the prefilled email to request a reminder, or follow announcements in the club’s WhatsApp group."}
-      </p>
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <a className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#071426] px-4 text-sm font-semibold text-white hover:bg-[#173450]"
-          href={`mailto:${CLUB_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`}>
-          <Bell size={17} className="text-[#ffb347]" aria-hidden="true" />
-          {id ? "Ingatkan saya lewat email" : "Notify me by email"}
-        </a>
-        <a className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#085FAE] hover:underline"
-          href={WHATSAPP} target="_blank" rel="noopener noreferrer">
-          {id ? "Info acara di WhatsApp" : "Workshop updates on WhatsApp"} <ArrowUpRight size={16} aria-hidden="true" />
+    <div className="mt-4 space-y-5 text-left">
+      {unavailable ? <p className="text-slate-700">{tr("We couldn’t load the current schedule. Check WhatsApp for updates.", "Jadwal belum dapat dimuat. Lihat info terbaru di WhatsApp.")}</p> :
+        !events.length && <p className="max-w-lg leading-relaxed text-slate-700">
+          {tr("No session is scheduled yet. Each listing will show the start time in Jakarta (WIB), the room or online platform and any attendance fee.",
+            "Belum ada sesi terjadwal. Setiap acara akan mencantumkan waktu mulai (WIB), ruangan atau platform daring, serta biaya jika ada.")}
+        </p>}
+      {!unavailable && events.map(event => (
+        <article key={event.id} className="space-y-2 rounded-xl border border-slate-200 bg-white p-5 text-slate-700 wrap-anywhere">
+          <time className="text-sm font-semibold text-[#075da4]" dateTime={event.startDate}>
+            {new Intl.DateTimeFormat(id ? "id-ID" : "en-GB", { timeZone: "Asia/Jakarta", dateStyle: "full", timeStyle: "short", hourCycle: "h23" }).format(new Date(event.startDate))} WIB
+          </time>
+          <h3 className="font-display text-xl font-bold text-aws-midnight">{event.title}</h3>
+          <p className="text-sm">{id ? ({ Online: "Daring", Hybrid: "Hibrida", "In-Person": "Tatap muka" })[event.mode] : event.mode} · {event.venue} · {event.feeIDR ? "Rp" + event.feeIDR.toLocaleString("id-ID") : tr("Free", "Gratis")}</p>
+          {event.speaker && <p className="text-sm">{tr("Speaker", "Pembicara")} — {event.speaker}</p>}
+          <p className="whitespace-pre-line leading-relaxed">{event.description}</p>
+          <a href={event.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#075da4] hover:underline"
+            aria-label={tr("Register for ", "Daftar untuk ") + event.title}>{tr("Register for this event", "Daftar acara ini")} <ArrowUpRight size={16} aria-hidden="true"/></a>
+        </article>
+      ))}
+      <div id="event-alerts" className="border-t border-slate-300 pt-4 text-aws-midnight">
+        <h3 className="flex items-center gap-2 font-bold"><Bell size={17} aria-hidden="true" className="text-[#075da4]" />
+          {tr("Event emails", "Email acara")}
+        </h3>
+        {notices[status] && <p role="status" className="mt-2 text-sm font-medium leading-relaxed">{notices[status]}</p>}
+        {!finished && <form onSubmit={submit} className="mt-2 space-y-3">
+          <p className="text-sm leading-relaxed text-slate-700">
+            {manage?.action === "unsubscribe" ? tr("Stop receiving announcements about new events? This won’t affect your membership.", "Berhenti menerima pengumuman acara baru? Keanggotaan Anda tidak akan berubah.") :
+              tr("Get the date, venue and registration link for each new event. Unsubscribe from any announcement.", "Terima jadwal, lokasi, dan tautan pendaftaran setiap acara baru. Anda bisa berhenti melalui email acara.")}
+          </p>
+          <div className="flex flex-col items-stretch gap-2 sm:flex-row md:flex-col lg:flex-row">
+            {!manage && <label className="min-w-0 flex-1">
+              <span className="sr-only">{tr("Email address for event announcements", "Alamat email untuk pengumuman acara")}</span>
+              <input name="email" type="email" autoComplete="email" maxLength={254} required placeholder={tr("Your email address", "Alamat email Anda")}
+                className="min-h-12 w-full rounded-md border border-slate-400 bg-white px-3 text-base placeholder:text-slate-500" />
+            </label>}
+            <button type="submit" disabled={busy} className="min-h-12 cursor-pointer rounded-md bg-aws-midnight px-5 text-sm font-bold text-white hover:bg-[#173450] disabled:opacity-70">
+              {busy ? tr("Saving…", "Menyimpan…") : button}
+            </button>
+          </div>
+          {!manage && <p className="text-xs leading-relaxed text-slate-600">{tr("Confirm by email unless you’re signed in with this address.", "Konfirmasikan lewat email kecuali Anda sudah masuk dengan alamat ini.")} <a className="underline" href={publicLink("privacy")}>{tr("Privacy Policy", "Kebijakan Privasi")}</a></p>}
+        </form>}
+        <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#085FAE] hover:underline">
+          {tr("Workshop updates on WhatsApp", "Info acara di WhatsApp")} <ArrowUpRight size={16} aria-hidden="true" />
         </a>
       </div>
     </div>

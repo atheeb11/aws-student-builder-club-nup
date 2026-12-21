@@ -553,8 +553,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Siapa saja yang dapat bergabung dengan AWS Student Builder Club?",
       },
       answer: {
-        en: "All active students at Nusa Putra University who have an official @nusaputra.ac.id university email address and a valid Student ID Card (KTM) are welcome to join.",
-        id: "Semua mahasiswa aktif Universitas Nusa Putra yang memiliki email resmi universitas (@nusaputra.ac.id) dan Kartu Tanda Mahasiswa (KTM) yang masih berlaku dapat bergabung.",
+        en: "Active students from any faculty at Nusa Putra University who have an official @nusaputra.ac.id university email address and a valid Student ID Card (KTM) are welcome to join.",
+        id: "Mahasiswa aktif dari semua fakultas Universitas Nusa Putra yang memiliki email resmi universitas (@nusaputra.ac.id) dan Kartu Tanda Mahasiswa (KTM) yang masih berlaku dapat bergabung.",
       },
     },
     {
@@ -565,8 +565,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Bagaimana cara mendaftar?",
       },
       answer: {
-        en: "Select “Join the Club” or scan the membership QR code. Sign in with Google, enter your @nusaputra.ac.id address and student details, then upload a clear copy of your KTM (up to 10 MB).",
-        id: "Pilih “Gabung Klub” atau pindai kode QR pendaftaran. Masuk dengan Google, isi email @nusaputra.ac.id dan data mahasiswa, lalu unggah salinan KTM yang jelas (maksimal 10 MB).",
+        en: "Select “Join the Club” or scan the membership QR code. On the club’s registration page, continue to the Google-hosted form. Sign in, enter your @nusaputra.ac.id address and student details, then upload a clear copy of your KTM (up to 10 MB).",
+        id: "Pilih “Gabung Klub” atau pindai kode QR pendaftaran. Di halaman pendaftaran klub, lanjutkan ke formulir yang dihosting oleh Google. Masuk, isi email @nusaputra.ac.id dan data mahasiswa, lalu unggah salinan KTM yang jelas (maksimal 10 MB).",
       },
     },
     {
@@ -585,12 +585,12 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       id: "faq-4",
       order: 4,
       question: {
-        en: "Can students from different faculties join?",
-        id: "Apakah mahasiswa dari berbagai fakultas dapat bergabung?",
+        en: "When and where do we meet? What does it cost?",
+        id: "Kapan dan di mana kegiatan berlangsung? Berapa biayanya?",
       },
       answer: {
-        en: "Yes. Students from every faculty at Nusa Putra University can join.",
-        id: "Bisa. Mahasiswa dari semua fakultas di Universitas Nusa Putra boleh bergabung.",
+        en: "There’s no payment step on the membership form. We post times in WIB (UTC+7) for each event. Check the listing for the campus room in Sukabumi or the online platform and whether entry is free or paid.",
+        id: "Tidak ada tahap pembayaran saat mengisi formulir keanggotaan. Waktu setiap acara dicantumkan dalam WIB (UTC+7). Lihat pengumuman acara untuk mengetahui ruangan di kampus Sukabumi atau platform daring serta apakah acaranya gratis atau berbayar.",
       },
     },
     {
@@ -625,8 +625,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Bagaimana cara mengikuti lokakarya?",
       },
       answer: {
-        en: "Open Events to see the next workshop. If no date is listed, select “Notify me by email” and send the prepared message, or join the club’s WhatsApp group for updates.",
-        id: "Lihat jadwal di bagian Acara. Jika tanggal belum ditentukan, pilih “Ingatkan saya lewat email” dan kirim pesan yang disiapkan, atau ikuti pengumuman di grup WhatsApp klub.",
+        en: "Choose a session in Events and follow its registration link. To hear about new sessions, enter your email, select “Notify me” and confirm your address. You can unsubscribe from any event email.",
+        id: "Pilih sesi di bagian Acara dan buka tautan pendaftarannya. Untuk menerima kabar acara baru, masukkan email, pilih “Beri tahu saya”, lalu konfirmasi alamat Anda. Anda dapat berhenti melalui email acara.",
       },
     },
     {
