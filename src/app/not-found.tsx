@@ -15,7 +15,7 @@ export default function NotFound() {
       <p className="leading-relaxed text-slate-300">{id ? "Periksa tautan atau pilih halaman di bawah ini." : "Check the link or choose one of the pages below."}</p>
       <div className="flex flex-wrap items-center gap-5 font-semibold">
         <a href={publicLink("home",true)} className="inline-flex items-center gap-2 rounded-lg bg-[#ff9900] px-4 py-3 text-[#071426]"><ArrowLeft size={17}/>{t.nav.home}</a>
-        <a href="/login" className="underline underline-offset-4">{id ? "Masuk" : "Sign in"}</a>
+        <a href={publicLink("login")} className="underline underline-offset-4">{id ? "Masuk" : "Sign in"}</a>
         <a href={KIT_URL} className="underline underline-offset-4">{id ? "Formulir kit" : "Kit registration"}</a>
       </div>
     </main>
