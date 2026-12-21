@@ -226,6 +226,17 @@ export function operate(state,a,b){
   check(e&&permits(a,'events','publish'));
   const next=({approved:'published',published:'completed',completed:'archived'})[e.status];
   check(next&&b.status===next,409,'This event is not ready for that change.');
+  if(next==='published'){
+   check(Date.parse(e.startDate)>Date.now(),400,'Choose a future event to publish.');
+   const registrationUrl=link(b.registrationUrl);
+   check(registrationUrl&&registrationUrl.length<=1500&&!registrationUrl.includes('@')&&new URL(registrationUrl).hostname.includes('.'),400,'Provide a public HTTPS registration link.');
+   const publicVenue=text(b.publicVenue,240);
+   check(!/https?:[/][/]|www[.]/i.test(publicVenue),400,'Give the room or online platform only. Meeting links stay private.');
+   e.registrationUrl=registrationUrl;
+   e.publicVenue=publicVenue;
+   e.feeIDR=number(b.feeIDR);
+   e.publishedAt=stamp();
+  }
   e.status=next;audit(state,a,'EVENT_STATUS',e.id,next);
  }else if(b.op==='meeting.create'){
   check(permits(a,'meetings','create'));
