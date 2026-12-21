@@ -15,7 +15,7 @@ import { committeeSignIn, dashboardURL } from "@/lib/portalRoutes";
 import { CLUB_EMAIL, REGISTRATION_URL } from "@/lib/constants";
 import styles from "./login.module.css";
 
-type Design = "dusk" | "badge" | undefined;
+type Design = "dusk" | "badge";
 type Translate = (en: string, id: string) => string;
 
 export default function Login() {
@@ -28,8 +28,7 @@ export default function Login() {
 
 function LoginView() {
   const params = useSearchParams();
-  const requested = params.get("design");
-  const design: Design = requested === "dusk" || requested === "badge" ? requested : undefined;
+  const design: Design = params.get("design") === "dusk" ? "dusk" : "badge";
   const committee = params.get("portal") === "committee";
   const { language, setLanguage, t } = useLanguage();
   const en = language === "en";
@@ -46,13 +45,6 @@ function LoginView() {
 
   return (
     <main lang={language} className={styles.page} data-design={design}>
-      {!design && <div className={styles.brand}>
-        {logo}
-        <div aria-hidden="true" className={styles.art} />
-        <div className={styles.location}>
-          <MapPin size={16} aria-hidden="true" />Sukabumi, Indonesia
-        </div>
-      </div>}
       <div className={styles.panel}>
         <header className={styles.toolbar}>
           {design === "dusk" && logo}
@@ -60,7 +52,7 @@ function LoginView() {
           <button type="button" lang={en ? "id" : "en"} aria-label={en ? "Bahasa Indonesia" : "English"} onClick={() => setLanguage(en ? "id" : "en")}>
             <Globe2 size={16} aria-hidden="true" />
             <span>{en ? "Bahasa Indonesia" : "English"}</span>
-            {design && <span className={styles.shortLang}>{en ? "ID" : "EN"}</span>}
+            <span className={styles.shortLang}>{en ? "ID" : "EN"}</span>
           </button>
         </header>
         <div className={styles.center}>
@@ -99,8 +91,8 @@ function Loading({ tr }: { tr: Translate }) {
 }
 
 function SignIn({ tr, committee, design }: { tr: Translate; committee: boolean; design: Design }) {
-  const memberPath = design ? "/login?design=" + design : "/login";
-  const staffPath = design ? committeeSignIn + "&design=" + design : committeeSignIn;
+  const memberPath = design === "dusk" ? "/login?design=dusk" : "/login";
+  const staffPath = design === "dusk" ? committeeSignIn + "&design=dusk" : committeeSignIn;
   const { session, loading, logout, problem } = useEnterprise();
   const { language } = useLanguage();
   const [identifier, setIdentifier] = useState("");
@@ -222,13 +214,11 @@ function SignIn({ tr, committee, design }: { tr: Translate; committee: boolean; 
       ) : (
         <>
           {!sent && <>
-            <p className={styles.description}>{design
-              ? committee ? tr("Sign in with your activated university email.", "Masuk dengan email kampus yang telah diaktifkan.")
-                : design === "badge" ? tr("Open your digital ID and check your kit status.", "Lihat kartu anggota digital dan status kit Anda.")
-                : tr("Sign in to your club account.", "Masuk ke akun klub Anda.")
-              : committee
-              ? tr("Open the committee dashboard with your activated university email.", "Buka dasbor pengurus dengan email kampus yang sudah diaktifkan.")
-              : tr("Access your digital ID, membership details and Builder Kit status.", "Lihat kartu anggota digital, detail keanggotaan, dan status Builder Kit.")}</p>
+            <p className={styles.description}>{committee
+              ? tr("Sign in with your activated university email.", "Masuk dengan email kampus yang telah diaktifkan.")
+              : design === "badge"
+                ? tr("Open your digital ID and check your kit status.", "Lihat kartu anggota digital dan status kit Anda.")
+                : tr("Sign in to your club account.", "Masuk ke akun klub Anda.")}</p>
             <nav aria-label={tr("Sign-in portal", "Portal masuk")} className={styles.tabs}>
               <Link prefetch={false} href={memberPath} onClick={event => { if (busy) event.preventDefault(); }} aria-current={!committee ? "page" : undefined}>
                 <UserRound size={17} aria-hidden="true" />{tr("Member", "Anggota")}
@@ -262,9 +252,7 @@ function SignIn({ tr, committee, design }: { tr: Translate; committee: boolean; 
                 <Mail size={19} aria-hidden="true" />
                 <input key="email" ref={field} value={identifier} onChange={e => { setIdentifier(e.target.value); setError(""); }}
                   type={committee ? "email" : "text"} name={committee ? "email" : "identifier"} id="email"
-                  placeholder={committee ? "name@nusaputra.ac.id" : design
-                    ? tr("Email or AWS-UNP ID", "Email atau ID AWS-UNP")
-                    : tr("Email or AWS-UNP number", "Email atau nomor AWS-UNP")}
+                  placeholder={committee ? "name@nusaputra.ac.id" : tr("Email or AWS-UNP ID", "Email atau ID AWS-UNP")}
                   autoComplete={committee ? "email" : "username"} autoCapitalize="none" spellCheck={false} required maxLength={104}
                   readOnly={busy} aria-describedby="sign-in-help" aria-invalid={!!error} aria-errormessage={error ? "sign-in-error" : undefined} />
               </div>
