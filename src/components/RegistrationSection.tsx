@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { QRCodeSVG } from "qrcode.react";
+import Image from "next/image";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -109,19 +109,13 @@ export function RegistrationSection() {
               </p>
             </div>
 
-            <div className="max-w-full p-1 rounded-xl bg-white shadow-xl">
-              <QRCodeSVG
-                value={REGISTRATION_URL}
-                role="img"
-                aria-label={language === "id" ? "Kode QR formulir pendaftaran anggota AWS Student Builder Club" : "QR code for the AWS Student Builder Club membership form"}
+            <a href={REGISTRATION_URL} className="block max-w-full p-1 rounded-xl bg-white shadow-xl">
+              <Image
+                src="/images/registration-qr.svg" unoptimized loading="eager" width={260} height={260}
+                alt={language === "id" ? "Kode QR pendaftaran anggota AWS Student Builder Club" : "QR code for AWS Student Builder Club registration"}
                 className="block max-w-full h-auto"
-                marginSize={4}
-                size={260}
-                bgColor="#FFFFFF"
-                fgColor="#071426"
-                level="M"
               />
-            </div>
+            </a>
 
             <a
               href={REGISTRATION_URL}
