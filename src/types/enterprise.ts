@@ -205,6 +205,10 @@ export type EventLifecycleStatus =
   | "archived";
 
 export interface EnterpriseEvent {
+  registrationUrl?: string;
+  publicVenue?: string;
+  feeIDR?: number;
+  publishedAt?: string;
   id: string;
   title: string;
   description: string;
