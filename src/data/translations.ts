@@ -63,7 +63,7 @@ export const translations = {
         "No figures available.",
     },
     programs: {
-      levels: { Beginner: "Beginner", Intermediate: "Intermediate", Advanced: "Advanced" },
+      levels: { Beginner: "Beginner", Intermediate: "Intermediate", Advanced: "Advanced", "All Levels": "All levels" },
       badge: "Programs",
       heading: "What you can learn",
       subheading:
@@ -130,7 +130,7 @@ export const translations = {
         "New to AWS? Try a lab on AWS Educate. If you’re working on a project, look up a service in the documentation.",
       searchPlaceholder: "Search courses and guides",
       allLevels: "All levels",
-      visitPlatform: "Visit site",
+      visitPlatform: "Visit",
       pathsTitle: "Suggested study plans",
     },
     registration: {
@@ -265,7 +265,7 @@ export const translations = {
         "Belum ada data.",
     },
     programs: {
-      levels: { Beginner: "Pemula", Intermediate: "Menengah", Advanced: "Lanjutan" },
+      levels: { Beginner: "Pemula", Intermediate: "Menengah", Advanced: "Lanjutan", "All Levels": "Semua tingkat" },
       badge: "Program",
       heading: "Apa yang bisa kamu pelajari?",
       subheading:
@@ -332,7 +332,7 @@ export const translations = {
         "Baru mengenal AWS? Coba latihan di AWS Educate. Jika sedang mengerjakan proyek, cari panduan layanan yang kamu gunakan di dokumentasi AWS.",
       searchPlaceholder: "Cari kursus dan panduan",
       allLevels: "Semua tingkat",
-      visitPlatform: "Buka situs",
+      visitPlatform: "Kunjungi",
       pathsTitle: "Saran urutan belajar",
     },
     registration: {

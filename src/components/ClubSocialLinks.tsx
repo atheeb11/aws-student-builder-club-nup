@@ -1,7 +1,7 @@
 import { useLanguage } from "@/context/LanguageContext";
 import { InstagramIcon } from "./BrandIcons";
 
-const WHATSAPP = "https://chat.whatsapp.com/Hh46Jiq6aev0Fxjg1B9nPW";
+export const WHATSAPP = "https://chat.whatsapp.com/Hh46Jiq6aev0Fxjg1B9nPW";
 const INSTAGRAM = "https://www.instagram.com/awsbuilders_nusaputra?fqnt=aHg3bTJkN3JpY2I4";
 
 function WhatsAppIcon() {

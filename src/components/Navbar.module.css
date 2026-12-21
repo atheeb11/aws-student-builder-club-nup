@@ -28,7 +28,7 @@
   --bar-inset: #0e2035;
   box-shadow: 0 1px 0 #ffffff21, 0 3px 12px #03162921;
 }
-.bar, .brand, .tools, .switcher, .toggle, .signIn, .join, .staff, .staff a {
+.bar, .brand, .tools, .switcher, .toggle, .signIn, .join {
   display: flex;
   align-items: center;
 }
@@ -128,7 +128,7 @@
   background: #ff9800;
 }
 .account {
-  padding: 16px clamp(12px, 4.2vw, 24px) max(4px, env(safe-area-inset-bottom));
+  padding: 16px clamp(12px, 4.2vw, 24px) max(16px, env(safe-area-inset-bottom));
   background: var(--bar-inset, #f7f9fb);
   border-top: 1px solid var(--bar-line, #e3e9ef);
 }
@@ -138,8 +138,6 @@
   gap: 10px;
 }
 .mobileActions .signIn { border: 1px solid var(--bar-line, #c4d0de); background: var(--bar-bg, white); }
-.staff { justify-content: center; gap: 28px; padding-top: 5px; }
-.staff a { gap: 4px; min-height: 44px; font-size: 13px; font-weight: 550; color: var(--bar-link, #475b72); }
 
 @media (max-width: 22rem) {
   .mobileActions .join { padding-inline: 10px; }
@@ -154,15 +152,13 @@
 }
 @media (min-width: 48rem) {
   .tools { gap: 22px; }
-  .switcher, .mobileActions, .toggle::before { display: none; }
+  .switcher, .account, .toggle::before { display: none; }
   .actions, .languages { display: flex; align-items: center; }
   .actions { gap: 22px; }
   .languages { color: #9eabba; font-size: 13px; font-weight: 500; }
   .languages button { min-height: 44px; min-width: 31px; color: var(--bar-muted, #51667c); }
   .languages [aria-pressed=true] { font-weight: 750; color: var(--bar-fg, #0b2038); }
   .languages::after { margin-left: 14px; }
-  .account { padding-block: 4px; }
-  .staff { padding: 0; }
 }
 @media (min-width: 64rem) {
   .toggle, .header > .menu, .more { display: none; }
@@ -209,7 +205,7 @@
   .header:lang(id) .tools, .header:lang(id) .actions { gap: 18px; }
 }
 @media (hover: hover) {
-  .navigation > a:hover, .more > button:hover, .languages button:hover, .staff a:hover, .signIn:hover { color: var(--bar-accent, #075da4); }
+  .navigation > a:hover, .more > button:hover, .languages button:hover, .signIn:hover { color: var(--bar-accent, #075da4); }
   .navigation > a:hover::after, .more > button:hover::after { transform: scaleX(1); }
   .join:hover { background: #ffb33f; }
   .toggle:hover, .switcher:hover, .sections a:hover { background: var(--bar-hover, #eef3f8); }

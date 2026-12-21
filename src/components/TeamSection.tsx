@@ -6,6 +6,12 @@ import { useClubData } from "@/context/ClubDataContext";
 import { publicLink } from "@/lib/publicRoutes";
 import { Portrait, ProfileLinks } from "./TeamProfile";
 
+const officers = [
+  { position: "Vice President", id: "Wakil Ketua" },
+  { position: "Secretary", id: "Sekretaris" },
+  { position: "Treasurer", id: "Bendahara" },
+] as const;
+
 export function TeamSection() {
   const { language, t } = useLanguage();
   const { data } = useClubData();
@@ -62,6 +68,29 @@ export function TeamSection() {
             </span>
           </a>
         </div>
+      </div>
+
+      <div className="mx-auto mt-12 max-w-5xl border-t border-slate-200 pt-7 md:mt-16 md:pt-9">
+        <h3 className="mb-5 text-xs font-bold uppercase tracking-[.16em] text-aws-navy">
+          {language === "id" ? "Pengurus inti" : "Executive committee"}
+        </h3>
+        <ul className="grid gap-5 md:grid-cols-3 md:gap-6">
+          {officers.map(({ position, id }) => {
+            const member = data.team.find(person => person.position === position);
+            if (!member) return null;
+            return (
+              <li key={member.id} className="flex items-center gap-4">
+                <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-aws-midnight lg:h-24 lg:w-20">
+                  <Portrait member={member} />
+                </div>
+                <div>
+                  <p className="font-display text-lg font-bold leading-tight">{member.fullName}</p>
+                  <p className="mt-1 text-sm font-medium text-slate-600">{language === "id" ? id : position}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

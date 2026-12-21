@@ -10,7 +10,7 @@ import { HeroSection } from "@/components/HeroSection";
 import { AboutSection } from "@/components/AboutSection";
 import { ImpactSection } from "@/components/ImpactSection";
 import { ProgramsSection } from "@/components/ProgramsSection";
-import { EventsSection } from "@/components/EventsSection";
+import { EventsSection, WorkshopUpdates } from "@/components/EventsSection";
 import { ProjectsSection } from "@/components/ProjectsSection";
 import { TeamSection } from "@/components/TeamSection";
 import { ResourcesSection } from "@/components/ResourcesSection";
@@ -71,12 +71,7 @@ export default function HomePage() {
                   <CalendarDays className="text-[#085FAE]" />
                   {language === "id" ? "Jadwal kegiatan" : "Upcoming events"}
                 </h2>
-                <p className="mt-3 max-w-lg leading-relaxed text-slate-700">
-                  {language === "id" ? "Belum ada jadwal lokakarya berikutnya. Sambil menunggu, kamu bisa mencoba latihan di AWS Educate." : "The next workshop date hasn’t been set. In the meantime, you can try a guided lab on AWS Educate."}
-                </p>
-                <a className="mt-4 inline-flex items-center gap-2 font-semibold text-[#085FAE] hover:underline" href="#resources">
-                  {language === "id" ? "Lihat sumber belajar" : "Browse learning resources"} <ArrowUpRight size={16} />
-                </a>
+                <WorkshopUpdates />
               </section>
               <section id="projects" className="scroll-mt-6 border-t border-slate-300 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-14">
                 <h2 className="flex items-center gap-3 text-2xl font-bold text-[#071426]">

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Calendar,
   CalendarPlus,
+  Bell,
   Clock,
   List,
   MapPin,
@@ -14,8 +15,38 @@ import {
 import { SiteDialog } from "./SiteDialog";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
-import { EVENT_CATEGORIES } from "@/lib/constants";
+import { WHATSAPP } from "./ClubSocialLinks";
+import { CLUB_EMAIL, EVENT_CATEGORIES } from "@/lib/constants";
 import { ClubEvent, EventCategory } from "@/types/club";
+
+export function WorkshopUpdates() {
+  const { language } = useLanguage();
+  const id = language === "id";
+  const subject = id ? "Pengingat lokakarya AWS berikutnya" : "Next AWS workshop reminder";
+  const message = id
+    ? "Halo Pengurus AWS Student Builder Club, mohon kabari saya melalui email ini saat tanggal dan tautan pendaftaran lokakarya berikutnya tersedia. Terima kasih."
+    : "Hello AWS Student Builder Club, please email me the date and registration link for the next workshop when they are available. Thank you.";
+  return (
+    <div className="mt-3 max-w-lg text-left">
+      <p className="leading-relaxed text-slate-700">
+        {id
+          ? "Tanggal lokakarya berikutnya belum ditentukan. Kirim email yang sudah disiapkan untuk meminta pengingat, atau ikuti pengumuman di grup WhatsApp klub."
+          : "We haven’t set a date for the next workshop yet. Send the prefilled email to request a reminder, or follow announcements in the club’s WhatsApp group."}
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <a className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#071426] px-4 text-sm font-semibold text-white hover:bg-[#173450]"
+          href={`mailto:${CLUB_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`}>
+          <Bell size={17} className="text-[#ffb347]" aria-hidden="true" />
+          {id ? "Ingatkan saya lewat email" : "Notify me by email"}
+        </a>
+        <a className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#085FAE] hover:underline"
+          href={WHATSAPP} target="_blank" rel="noopener noreferrer">
+          {id ? "Info acara di WhatsApp" : "Workshop updates on WhatsApp"} <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+  );
+}
 
 function CountdownTimer({ targetISO }: { targetISO: string }) {
   const { t } = useLanguage();
@@ -327,9 +358,9 @@ export function EventsSection() {
             <h3 className="text-xl font-bold text-[#071426]">
               {t.events.emptyTitle}
             </h3>
-            <p className="text-sm sm:text-base text-[#232F3E]/75 leading-relaxed">
-              {t.events.emptyDesc}
-            </p>
+            {tab === "upcoming" && category === "All" ? <WorkshopUpdates /> : (
+              <p className="text-sm sm:text-base text-[#232F3E]/75 leading-relaxed">{t.events.emptyDesc}</p>
+            )}
           </div>
         ) : viewMode === "list" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

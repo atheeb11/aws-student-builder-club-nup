@@ -1,9 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Eye, Target, X } from "lucide-react";
+import { Eye, Target, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
 
@@ -57,8 +55,6 @@ function BenefitIllustration({ index }: { index: number }) {
 export function AboutSection() {
   const { language, t } = useLanguage();
   const { data } = useClubData();
-  const [openVision, setOpenVision] = useState(true);
-  const [openMission, setOpenMission] = useState(false);
 
   return (
     <section
@@ -124,82 +120,23 @@ export function AboutSection() {
               ))}
             </div>
 
-            {/* Separate Expandable Vision & Mission */}
-            <div className="grid items-start gap-4 lg:grid-cols-2">
-              {/* Vision */}
-              <div className="rounded-xl border border-[#232F3E]/12 bg-white overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setOpenVision((v) => !v)}
-                  aria-expanded={openVision}
-                  className="w-full px-5 py-4 flex items-center justify-between text-left font-bold text-[#071426] hover:bg-[#F3F6F9]/70 transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Eye className="w-5 h-5 text-[#0972D3]" />
-                    {t.about.visionTitle}
-                  </span>
-                  <ChevronDown
-                    className={`w-5 h-5 text-[#232F3E]/60 transition-transform duration-200 ${
-                      openVision ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                <AnimatePresence initial={false}>
-                  {openVision && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.25 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="px-5 pb-4 text-sm sm:text-base text-[#232F3E]/85 leading-relaxed border-t border-[#232F3E]/5 pt-3">
-                        {data.settings.vision[language]}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {/* Mission */}
-              <div className="rounded-xl border border-[#232F3E]/12 bg-white overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setOpenMission((m) => !m)}
-                  aria-expanded={openMission}
-                  className="w-full px-5 py-4 flex items-center justify-between text-left font-bold text-[#071426] hover:bg-[#F3F6F9]/70 transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Target className="w-5 h-5 text-[#FF9900]" />
-                    {t.about.missionTitle}
-                  </span>
-                  <ChevronDown
-                    className={`w-5 h-5 text-[#232F3E]/60 transition-transform duration-200 ${
-                      openMission ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                <AnimatePresence initial={false}>
-                  {openMission && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.25 }}
-                      className="overflow-hidden"
-                    >
-                      <ul className="px-5 pb-4 space-y-2 text-sm sm:text-base text-[#232F3E]/85 border-t border-[#232F3E]/5 pt-3">
-                        {data.settings.mission[language].map((item, i) => (
-                          <li key={i} className="flex items-start gap-2.5">
-                            <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#FF9900] shrink-0" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+            <div className="grid gap-6 border-t border-slate-200 pt-7 sm:grid-cols-2 lg:gap-14">
+              <section aria-labelledby="vision-heading">
+                <h3 id="vision-heading" className="flex items-center gap-2.5 text-xl font-bold text-[#071426]">
+                  <Eye aria-hidden="true" className="size-5 text-[#075C9F]" />
+                  {t.about.visionTitle}
+                </h3>
+                <p className="mt-3 max-w-lg leading-relaxed text-slate-700">{data.settings.vision[language]}</p>
+              </section>
+              <section aria-labelledby="mission-heading">
+                <h3 id="mission-heading" className="flex items-center gap-2.5 text-xl font-bold text-[#071426]">
+                  <Target aria-hidden="true" className="size-5 text-[#075C9F]" />
+                  {t.about.missionTitle}
+                </h3>
+                <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-slate-700 marker:text-[#CF6B00]">
+                  {data.settings.mission[language].map(item => <li key={item}>{item}</li>)}
+                </ul>
+              </section>
             </div>
           </div>
         </div>

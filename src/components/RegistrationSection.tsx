@@ -109,12 +109,14 @@ export function RegistrationSection() {
               </p>
             </div>
 
-            <div className="max-w-full p-4 rounded-2xl bg-white shadow-xl">
+            <div className="max-w-full p-1 rounded-xl bg-white shadow-xl">
               <QRCodeSVG
                 value={REGISTRATION_URL}
-                title={t.registration.qrTitle}
-                className="max-w-full h-auto"
-                size={196}
+                role="img"
+                aria-label={language === "id" ? "Kode QR formulir pendaftaran anggota AWS Student Builder Club" : "QR code for the AWS Student Builder Club membership form"}
+                className="block max-w-full h-auto"
+                marginSize={4}
+                size={260}
                 bgColor="#FFFFFF"
                 fgColor="#071426"
                 level="M"

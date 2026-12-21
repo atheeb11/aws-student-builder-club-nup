@@ -163,6 +163,7 @@ export function ResourcesSection() {
             <a
               key={res.id}
               href={res.url}
+              aria-label={t.resources.visitPlatform + " " + res.title + (language === "id" ? " (tab baru)" : " (opens in a new tab)")}
               target="_blank"
               rel="noopener noreferrer"
               className="group p-6 rounded-2xl bg-[#030B17]/90 border border-white/10 hover:border-[#FF9900]/50 flex flex-col justify-between gap-5 transition motion-safe:hover:-translate-y-1"
@@ -188,7 +189,7 @@ export function ResourcesSection() {
               </div>
 
               <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-bold text-[#FF9900]">
-                <span>{t.resources.visitPlatform}</span>
+                <span>{t.resources.visitPlatform} {res.title}</span>
                 <ExternalLink className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </div>
             </a>
