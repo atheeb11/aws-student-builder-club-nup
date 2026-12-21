@@ -123,6 +123,90 @@ const profile=(await session(newMember)).member;
 assert.equal(profile.registrationNumber,reg[1]);
 assert.equal(profile.membershipStatus,'pending');
 assert.ok(!JSON.stringify(profile).includes('drive.google')&&!JSON.stringify(profile).includes(reg[5]));
+// Registration numbers locate accounts. A code sent to the university mailbox
+// and the original browser challenge are both required, even for officers.
+{
+ db.exec('SAVEPOINT number_signin');
+ const originalFetch=globalThis.fetch;
+ const sends=[];
+ const challengeCookie=r=>r.headers.get('set-cookie').split(';')[0];
+ globalThis.fetch=async(url,opts)=>{
+  assert.equal(url,env.MAILER_URL);
+  const request=JSON.parse(opts.body);
+  if(request.op==='send'){
+   sends.push(request);
+   return Response.json({sent:true});
+  }
+  assert.equal(request.op,'verify');
+  const found=sends.find(s=>s.email===request.email&&s.challenge===request.challenge);
+  return Response.json(found&&request.code==='12345678'?{verified:found.email,challenge:found.challenge}:{error:'invalid'});
+ };
+ const requestNumber=async registrationNumber=>{
+  db.exec('DELETE FROM throttle');
+  const start=await post('/api/auth/send',{registrationNumber});
+  assert.equal(start.status,200);
+  assert.deepEqual(await start.json(),{sent:true});
+  assert.doesNotMatch(start.headers.get('set-cookie'),/@|AWS-UNP/);
+  return challengeCookie(start);
+ };
+ const submitNumber=(cookie,registrationNumber,code='12345678')=>
+  post('/api/auth/verify',{registrationNumber,code,intent:'committee'},cookie);
+ const confirmNumber=async(cookie,registrationNumber)=>{
+  const result=await submitNumber(cookie,registrationNumber);
+  assert.equal(result.status,200);
+  assert.deepEqual(await result.json(),{destination:'/member?view=dashboard'});
+  const sessionCookie=result.headers.getSetCookie()[0].split(';')[0];
+  return (await call('/api/session',null,null,{cookie:sessionCookie})).json();
+ };
+ for(const value of [null,' ',123,{},'A'.repeat(73),member]){
+  assert.equal((await post('/api/auth/send',{registrationNumber:value})).status,400);
+ }
+ assert.equal((await post('/api/auth/send',{registrationNumber:reg[1],email:admin})).status,400);
+ const unknown='AWS-UNP-2026-9999-NONE';
+ const absent=await requestNumber(unknown);
+ assert.equal(sends.length,0);
+ const absentResult=await submitNumber(absent,unknown);
+ assert.equal(absentResult.status,401);
+ const numberStart=await requestNumber('  '+reg[1].toLowerCase()+' ');
+ assert.equal(sends.length,1);
+ assert.equal(sends[0].email,newMember);
+ assert.equal((await post('/api/auth/send',{registrationNumber:reg[1]})).status,429);
+ assert.equal((await post('/api/auth/send',{email:newMember})).status,429);
+ assert.equal((await submitNumber('',reg[1])).status,401);
+ assert.equal((await submitNumber(numberStart,unknown)).status,401);
+ assert.equal((await submitNumber(numberStart,undefined)).status,401);
+ const wrong=await submitNumber(numberStart,reg[1],'11112222');
+ assert.equal(wrong.status,401);
+ assert.deepEqual(await wrong.json(),await absentResult.json());
+ const pendingProfile=await confirmNumber(numberStart,reg[1]);
+ assert.equal(pendingProfile.email,newMember);
+ assert.equal(pendingProfile.role,'member');
+ assert.equal(pendingProfile.member.membershipStatus,'pending');
+ assert.equal((await submitNumber(numberStart,reg[1])).status,401);
+ const manualProfile=await confirmNumber(await requestNumber('nup-test'),'NUP-TEST');
+ assert.equal(manualProfile.email,member);
+ assert.equal(manualProfile.member.membershipStatus,'active');
+ const state=JSON.parse(db.prepare('SELECT content FROM club WHERE id=1').get().content);
+ const save=()=>db.prepare('UPDATE club SET content=? WHERE id=1').run(JSON.stringify(state));
+ const m=state.members.find(m=>m.email===member);
+ const receipt=await requestNumber(m.registrationNumber);
+ m.email='replacement@nusaputra.ac.id';save();
+ assert.equal((await submitNumber(receipt,m.registrationNumber)).status,401);
+ m.email=admin;save();
+ const leader=await confirmNumber(await requestNumber(m.registrationNumber),m.registrationNumber);
+ assert.equal(leader.role,'admin');
+ assert.equal(leader.member.registrationNumber,m.registrationNumber);
+ const before=sends.length;
+ m.membershipStatus='suspended';save();
+ assert.equal((await submitNumber(await requestNumber(m.registrationNumber),m.registrationNumber)).status,401);
+ m.membershipStatus='active';
+ state.members.push({...m,id:'duplicate',email:member});save();
+ assert.equal((await submitNumber(await requestNumber(m.registrationNumber),m.registrationNumber)).status,401);
+ assert.equal(sends.length,before);
+ globalThis.fetch=originalFetch;
+ db.exec('ROLLBACK TO number_signin; RELEASE number_signin');
+ console.log('PASS — registration number sign-in, saved university mailbox, pending and active records, ambiguity, throttling, suspension, replay and reassignment');
+}
 let after=await work(admin);
 assert.equal(after.state.members.length,2);
 assert.ok(!JSON.stringify(after).includes(reg[5]));
