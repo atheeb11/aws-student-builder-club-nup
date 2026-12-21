@@ -8,7 +8,7 @@ export interface ProgramItem {
   title: { en: string; id: string };
   shortDescription: { en: string; id: string };
   fullDescription: { en: string; id: string };
-  difficulty: ProgramDifficulty;
+  difficulty: ProgramDifficulty | "All Levels";
   accentColor: string;
   serviceTag: string;
   awsServices: string[];
