@@ -160,16 +160,16 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Keamanan Cloud & Jaringan",
       },
       shortDescription: {
-        en: "Decide which parts of a web application need public access and which should stay private.",
-        id: "Tentukan bagian aplikasi web yang perlu diakses publik dan bagian yang harus tetap privat.",
+        en: "Set up public and private subnets in Amazon VPC, filter web requests with AWS WAF and review changes in AWS CloudTrail.",
+        id: "Atur subnet publik dan privat di Amazon VPC, saring permintaan web dengan AWS WAF, lalu periksa perubahan di AWS CloudTrail.",
       },
       fullDescription: {
-        en: "Map the network behind a web application. Set up subnets and security groups, then review access logs in CloudTrail to see what changed.",
-        id: "Petakan jaringan aplikasi web. Siapkan subnet dan grup keamanan, lalu periksa log akses di CloudTrail untuk melihat perubahan yang terjadi.",
+        en: "Map the network behind a web application and set up security groups. Use AWS KMS to manage encryption keys, investigate findings in Amazon GuardDuty and trace account activity in AWS CloudTrail.",
+        id: "Petakan jaringan aplikasi web dan atur grup keamanan. Kelola kunci enkripsi dengan AWS KMS, selidiki temuan Amazon GuardDuty, lalu telusuri aktivitas akun di AWS CloudTrail.",
       },
       difficulty: "Intermediate",
       accentColor: "#0972D3",
-      serviceTag: "VPC • WAF • KMS • GuardDuty",
+      serviceTag: "VPC • WAF • CloudTrail",
       awsServices: [
         "Amazon VPC",
         "AWS WAF",
@@ -245,9 +245,9 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         en: "Start by finding out who needs the project. Choose one feature you can build in a weekend, divide up the work and show how your prototype solves the problem.",
         id: "Tentukan siapa yang membutuhkan proyekmu. Pilih satu fitur yang bisa dibuat dalam satu akhir pekan, bagi tugas, dan tunjukkan cara kerja prototipemu.",
       },
-      difficulty: "Beginner",
+      difficulty: "All Levels",
       accentColor: "#FF9900",
-      serviceTag: "Team Sprints • Architecture • Pitching",
+      serviceTag: "Amplify • Lambda • DynamoDB",
       awsServices: [
         "AWS Amplify",
         "Amazon Bedrock",
@@ -266,7 +266,7 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
           "Mempresentasikan demo teknis dengan percaya diri",
         ],
       },
-      duration: { en: "Campus hackathons", id: "Hackathon kampus" },
+      duration: { en: "24–48 hours", id: "24–48 jam" },
     },
   ],
   events: [],
@@ -625,8 +625,8 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
         id: "Bagaimana cara mengikuti lokakarya?",
       },
       answer: {
-        en: "Check the Events section for the next workshop. Follow the registration instructions in the announcement.",
-        id: "Lihat jadwal lokakarya di bagian Acara. Ikuti petunjuk pendaftaran di pengumuman kegiatan.",
+        en: "Open Events to see the next workshop. If no date is listed, select “Notify me by email” and send the prepared message, or join the club’s WhatsApp group for updates.",
+        id: "Lihat jadwal di bagian Acara. Jika tanggal belum ditentukan, pilih “Ingatkan saya lewat email” dan kirim pesan yang disiapkan, atau ikuti pengumuman di grup WhatsApp klub.",
       },
     },
     {
