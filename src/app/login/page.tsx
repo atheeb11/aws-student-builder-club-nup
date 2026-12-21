@@ -1,17 +1,24 @@
 "use client";
-import {useState, FormEvent} from "react";
+import {useSearchParams} from "next/navigation";
+import {Suspense, useEffect, useState, FormEvent} from "react";
 import {ClubWordmark} from "@/components/ClubWordmark";
 import Link from "next/link";
 import {ArrowLeft,ArrowRight,ShieldCheck,LogOut} from "lucide-react";
 import {useEnterprise} from "@/context/EnterpriseContext";
 import {useLanguage} from "@/context/LanguageContext";
 import {codeDigits,localizedError,universityEmail} from "@/lib/signIn";
-import {dashboardURL} from "@/lib/portalRoutes";
+import {committeeSignIn,dashboardURL} from "@/lib/portalRoutes";
 import {CLUB_EMAIL,REGISTRATION_URL} from "@/lib/constants";
 
 const primary="flex w-full justify-center items-center gap-2 rounded-xl bg-[#ff9900] px-4 py-3 font-bold text-[#071426] transition hover:bg-[#ffb446] cursor-pointer disabled:opacity-60";
+const secondary="flex w-full justify-center items-center gap-2 rounded-xl border border-white/25 px-4 py-3 font-semibold text-white hover:bg-white/10";
 const field="w-full rounded-xl border border-white/25 bg-[#031020] px-4 py-3 text-base text-white outline-none focus:border-[#00cfff]";
 export default function Login() {
+ return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-[#030b17] text-white"><ClubWordmark/></main>}><SignIn/></Suspense>;
+}
+
+function SignIn(){
+ const committee=useSearchParams().get("portal")==="committee";
  const {session,loading,logout,problem}=useEnterprise();
  const {language,setLanguage}=useLanguage();
  const en=language==="en";
@@ -22,6 +29,11 @@ export default function Login() {
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const direct=session?.direct;
+ const officer=session?.role==="committee"||session?.role==="admin";
+ const portal=committee?t("Committee sign-in","Masuk sebagai pengurus"):t("Member sign-in","Masuk sebagai anggota");
+ useEffect(()=>{document.title=portal+" | AWS Student Builder Club"},[portal]);
+ const dashboard=session?.role==="admin"?t("Admin dashboard","Dasbor admin"):t("Committee dashboard","Dasbor pengurus");
+ const tab="flex min-h-11 items-center justify-center rounded-lg px-2 text-sm font-semibold text-slate-300 hover:text-white aria-[current=page]:bg-[#203854] aria-[current=page]:text-white";
  async function submit(event:FormEvent){
    event.preventDefault();
    if(busy)return;
@@ -30,7 +42,7 @@ export default function Login() {
    }
    setError("");setBusy(true);
    try {
-     const res=await fetch(sent?"/api/auth/verify":"/api/auth/send",{method:"POST",signal:AbortSignal.timeout(28000),headers:{"Content-Type":"application/json"},body:JSON.stringify(sent?{code}:{email:email.trim()})});
+     const res=await fetch(sent?"/api/auth/verify":"/api/auth/send",{method:"POST",signal:AbortSignal.timeout(28000),headers:{"Content-Type":"application/json"},body:JSON.stringify(sent?{code,intent:committee?"committee":"member"}:{email:email.trim()})});
      const data=await res.json();
      if(!res.ok&&typeof data.error==="string"){setError(data.error);return}
      if(!res.ok || (sent ? typeof data.destination!=="string" : data.sent!==true))throw Error();
@@ -51,11 +63,22 @@ export default function Login() {
     <div className="flex items-center gap-3 border-b border-white/10 pb-6">
      <ClubWordmark university={t("Nusa Putra University","Universitas Nusa Putra")}/>
     </div>
-    <h1 className="mt-7 text-[30px] font-extrabold tracking-tight">{session?.role?t("Welcome back","Selamat datang"):sent?t("Check your inbox","Periksa email Anda"):t("Member sign-in","Masuk sebagai anggota")}</h1>
+    {!session?.role&&!sent&&<nav aria-label={t("Sign-in portal","Portal masuk")} className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#031020] p-1">
+     <Link prefetch={false} href="/login" aria-current={!committee?"page":undefined} className={tab}>{t("Member","Anggota")}</Link>
+     <Link prefetch={false} href={committeeSignIn} aria-current={committee?"page":undefined} className={tab}>{t("Committee","Pengurus")}</Link>
+    </nav>}
+    {sent&&!session?.role&&<p className="mt-6 text-sm font-semibold text-sky-300">{portal}</p>}
+    <h1 className="mt-5 text-[27px] font-extrabold leading-tight tracking-tight">{session?.role?t("Welcome back","Selamat datang"):sent?t("Check your inbox","Periksa email Anda"):portal}</h1>
     <div className="mt-3 space-y-5">
     {loading?<p className="text-sm text-slate-300">{t("Checking your session…","Memeriksa sesi…")}</p>:session?.role?
     <><p className="break-words text-slate-300">{session.email}</p>
-     <a href={dashboardURL(session.role)} className={primary}>{t("Open my dashboard","Buka dasbor saya")}<ArrowRight size={17}/></a>
+     {committee&&!officer&&<p role="status" className="text-sm leading-6 text-orange-200">{session.officer?.status==="pending_activation"
+      ?t("Your committee account is awaiting activation. You can still view your membership.","Akun pengurus Anda menunggu aktivasi. Anda tetap dapat melihat keanggotaan Anda.")
+      :t("This email has no active committee access. Open your membership or sign out to use the address assigned by the president.","Email ini tidak memiliki akses pengurus aktif. Buka keanggotaan Anda atau keluar untuk menggunakan email yang ditetapkan oleh ketua.")}</p>}
+     <div className="flex flex-col gap-3">
+      <a href={dashboardURL("member")} className={committee&&officer?secondary:primary}>{t("Member portal","Portal anggota")}<ArrowRight size={17}/></a>
+      {officer&&<a href={dashboardURL(session.role)} className={committee?primary+" order-first":secondary}>{dashboard}<ArrowRight size={17}/></a>}
+     </div>
      <button onClick={logout} className="flex cursor-pointer items-center gap-2 text-sm"><LogOut size={15}/>{t("Sign out","Keluar")}</button></>:
     <>
     {session?.blocked?<p role="alert" className="text-orange-300">{t("This account is suspended. Please contact the club president.","Akun ini ditangguhkan. Hubungi ketua klub.")}</p>:null}
@@ -69,10 +92,12 @@ export default function Login() {
      </form>}
     {(error||problem)&&<p className="text-sm text-orange-200" role="alert">{localizedError(error||problem,!en)}{problem&&<button type="button" onClick={()=>location.reload()} className="ml-2 underline">{t("Retry","Coba lagi")}</button>}</p>}
     {!direct && !problem && <p role="status" className="text-orange-200 text-sm">{t("University sign-in is temporarily unavailable. Please try again shortly.","Layanan masuk sedang tidak tersedia. Silakan coba lagi nanti.")}</p>}
-    <p className="flex items-start gap-2 text-xs leading-5 text-slate-400"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#00cfff]"/>{t("Members and officers sign in here. Your verified email determines which dashboard opens.","Anggota dan pengurus masuk di sini. Dasbor ditentukan oleh email terverifikasi Anda.")}</p>
+    {!sent&&<p className="flex items-start gap-2 text-xs leading-5 text-slate-300"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#00cfff]"/>{committee
+      ?t("Use the university email activated by the club president for committee access.","Gunakan email universitas yang diaktifkan oleh ketua klub untuk akses pengurus.")
+      :t("Use your registration email to view your membership, ID card and kit status. Committee members can use the same university email here.","Gunakan email pendaftaran untuk melihat keanggotaan, kartu anggota, dan status kit. Pengurus dapat memakai email universitas yang sama di sini.")}</p>}
     </>}
     </div>
-    <p className="mt-6 border-t border-white/10 pt-5 text-sm text-slate-300">{t("New to the club?","Belum bergabung?")} <a className="font-semibold text-[#ffad32]" href={REGISTRATION_URL} target="_blank" rel="noreferrer">{t("Register here","Daftar di sini")}</a></p>
+    {!committee&&!session?.role&&!sent&&<p className="mt-6 border-t border-white/10 pt-5 text-sm text-slate-300">{t("New to the club?","Belum bergabung?")} <a className="font-semibold text-[#ffad32]" href={REGISTRATION_URL} target="_blank" rel="noreferrer">{t("Register here","Daftar di sini")}</a></p>}
     <p className="mt-3 text-xs leading-5 text-slate-300">{t("Sign-in help","Bantuan masuk")} · <a className="text-sky-300 hover:underline [overflow-wrap:anywhere]" href={`mailto:${CLUB_EMAIL}`}>{CLUB_EMAIL}</a></p>
    </div>
   </div>

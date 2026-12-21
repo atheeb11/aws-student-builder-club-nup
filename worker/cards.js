@@ -9,7 +9,7 @@ function eligible(state, kind, record) {
   if (!record) return false;
   const who = identify(record.email, state);
   if (kind === 'committee') return record.status === 'active' && who.accountId === record.id;
-  return kind === 'member' && who.role === 'member' &&
+  return kind === 'member' && !!who.role &&
     who.member?.registrationNumber === record.registrationNumber &&
     record.membershipStatus === 'active' && record.ktmVerification === 'approved';
 }

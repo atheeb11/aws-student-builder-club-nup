@@ -227,8 +227,12 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
 .club-member main{padding-block:clamp(32px,5.2vh,68px) 56px}
 .club-member .club-pagehead{margin-bottom:28px}
 .club-member .club-pagehead>div:first-child{min-width:0}
-.club-member-info,.club-member-links{display:grid;gap:24px;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:stretch}
-.club-member-links{margin-top:24px}
+.club-member-info,.club-member-links,.club-member-records{display:grid;gap:24px;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:stretch}
+.club-member-links,.club-member-records,.club-member-info+.club-enrol{margin-top:24px}
+.club-member-records .club-summary,.club-member-info .club-summary:has(.club-section-title){justify-content:flex-start}
+.club-member-records .club-summary:only-child{grid-column:1/-1}
+.club-member .club-summary .club-section-title{padding:0;min-height:0;flex-wrap:wrap;gap:10px}
+.club-member-records dd{user-select:text}
 .club-summary,.club-enrol{padding:clamp(22px,2.3vw,30px);display:flex;gap:16px}
 .club-summary{flex-direction:column;justify-content:space-between}
 .club-summary dl>div,.club-profile dl>div{display:flex;align-items:center;gap:16px;justify-content:space-between;font-size:13px;min-height:46px;padding-block:12px}
@@ -282,7 +286,7 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
   .club-ui :is(input,select,textarea){scroll-margin-block:60px}
   .club-pop{max-height:calc(100dvh - 76px)}
   .club-searchbox{margin-top:5dvh;max-height:90dvh}
-  .club-member-info,.club-member-links{gap:17px;grid-template-columns:minmax(0,1.09fr) minmax(0,1fr)}
+  .club-member-info,.club-member-links,.club-member-records{gap:17px;grid-template-columns:minmax(0,1.09fr) minmax(0,1fr)}
   .club-member .club-wrap{width:calc(100% - 44px)}
   .club-member-links .club-resource{grid-template-columns:1fr auto;gap:2px}
   .club-resource span{grid-column:1}
@@ -302,9 +306,9 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
   .club-columns{grid-template-columns:minmax(0,1fr) 230px}
   .club-programs ul{padding-inline:16px}
   .club-member main{max-width:570px}
-  .club-member-info,.club-member-links{grid-template-columns:minmax(0,1fr)}
+  .club-member-info,.club-member-links,.club-member-records{grid-template-columns:minmax(0,1fr)}
   .club-member .club-pagehead{align-items:flex-start;flex-direction:column;margin-bottom:20px}
-  .club-member-links{margin-top:17px}
+  .club-member-links,.club-member-records,.club-member-info+.club-enrol{margin-top:17px}
   .club-member-links section>a{min-height:52px}
 }
 @media(max-width:710px){
@@ -370,8 +374,8 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
   .club-menu>div{overflow-wrap:anywhere}
   .club-account{padding:0;margin:0}
   .club-recrow.club-rec-label{min-height:36px}
-  .club-member .club-pagehead .club-actions{width:100%}
-  .club-member .club-pagehead .club-btn{flex:1 1 0;white-space:normal;min-height:44px}
+  .club-member .club-pagehead .club-actions{width:100%;align-items:stretch}
+  .club-member .club-pagehead .club-btn{flex:1 1 0;white-space:normal;min-height:44px;text-align:center}
   .club-summary dl>div{flex-wrap:wrap;gap:4px 12px}
   .club-summary dd{margin-left:auto}
   .club-account img{width:30px;height:30px}
@@ -404,7 +408,7 @@ body:has(.club-ui)::-webkit-scrollbar-thumb,.club-ui ::-webkit-scrollbar-thumb{b
 }
 @media print{
   body:has(.club-member){background:white!important}
-  .club-member:has([data-printable=true]) :is(header,.club-pagehead,.club-note,.club-summary,.club-member-links){display:none!important}
+  .club-member:has([data-printable=true]) :is(header,.club-pagehead,.club-note,.club-summary,.club-member-links,.club-member-records,.club-enrol){display:none!important}
   .club-member:has([data-printable=true]){background:white;color:black;min-height:0}
   .club-member .club-member-info[data-printable=true]{display:block}
 }

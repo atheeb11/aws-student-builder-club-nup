@@ -11,6 +11,8 @@ import React, {
 } from "react";
 import { readPreference, savePreference } from "@/lib/preferences";
 import { KIT_URL } from "@/lib/constants";
+import { committeeSignIn } from "@/lib/portalRoutes";
+import type { Card } from "@/lib/cards";
 import { permits } from "@/lib/permissions";
 import { membershipForReview } from "@/lib/memberStatus";
 import { INITIAL_ENTERPRISE_STATE } from "@/data/committeeSeed";
@@ -94,7 +96,8 @@ export interface PortalSession {
   email?:string;
   role?:"admin"|"committee"|"member";
   accountId?:string;
-  member?:{fullName:string;registrationNumber:string;membershipStatus:string;ktmVerification:string;builderKitStatus:string;kitFormUrl?:string};
+  member?:Pick<ClubMemberRecord,"fullName"|"registrationNumber"|"membershipStatus"|"ktmVerification"|"builderKitStatus"|"faculty"|"studyProgram"|"registeredAt"> & {activatedAt?:string;kitFormUrl?:string};
+  officer?:{card:Card;status:"active"|"pending_activation";activatedAt?:string};
   provider?:"email";
   direct:boolean;
   wrongDomain?:boolean;
@@ -164,7 +167,10 @@ export function EnterpriseProvider({children}:{children:React.ReactNode}) {
       const out=await fetch("/api/logout",{method:"POST",signal:AbortSignal.timeout(15000),headers:{"Content-Type":"application/json"},body:"{}"});
       if(!out.ok)throw Error();
       setState(INITIAL_ENTERPRISE_STATE);setSession(null);
-      location.replace(window.location.pathname.replace(/\/+$/,"")===KIT_URL?KIT_URL:"/login");
+      const path=window.location.pathname.replace(/\/+$/,"");
+      const committee=["/committee","/admin"].includes(path)||
+        (path==="/login"&&new URLSearchParams(window.location.search).get("portal")==="committee");
+      location.replace(path===KIT_URL?KIT_URL:committee?committeeSignIn:"/login");
     }catch{setProblem("Sign-out could not be confirmed. Please try again.")}
   },[]);
   const darkMode = useSyncExternalStore(subscribeStore,getThemeSnapshot,()=>false);

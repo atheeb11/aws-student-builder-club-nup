@@ -5,10 +5,11 @@ import Link from "next/link";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowUpRight, Bell, ChevronDown, ChevronRight, Command, Globe, LogOut, Maximize2,
-  Menu, Minimize2, PanelLeftClose, PanelLeftOpen, Search, X, UserRound,
+  IdCard, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, Search, X, UserRound,
 } from "lucide-react";
 import { useEnterprise, formatJakartaDate } from "@/context/EnterpriseContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { dashboardURL } from "@/lib/portalRoutes";
 import type {CommitteeAccount} from "@/types/enterprise";
 import {ClubBrand,ThemeButton} from "./PortalUI";
 
@@ -82,6 +83,7 @@ export function DashboardShell({title,portalLabel,navGroups,activeTab,onSelectTa
     </div>)}
     </nav>
     <div className="club-sidefoot">
+      <a href={dashboardURL("member")} aria-label="Member portal" title="Member portal"><IdCard size={17}/>{!compact&&<>Member portal<ArrowUpRight size={15}/></>}</a>
       <Link prefetch={false} href="/" aria-label="Visit club site" title="Visit club site"><Globe size={17}/>{!compact&&<>Visit club site<ArrowUpRight size={15}/></>}</Link>
     </div>
   </>;
@@ -118,6 +120,7 @@ export function DashboardShell({title,portalLabel,navGroups,activeTab,onSelectTa
             {onSwitchAccount&&account.accessLevel==="super_admin"&&<label>View committee dashboard<select value={viewingId||account.id} onChange={e=>{onSwitchAccount(e.target.value);setPopup(null)}}>
               {state.committee.map(c=><option key={c.id} value={c.id}>{c.fullName} · {c.position}</option>)}</select></label>}
             {pages.some(p=>p.id==="profile")&&<button onClick={()=>select("profile")}><UserRound size={16}/>My profile</button>}
+            <a href={dashboardURL("member")}><IdCard size={16}/>Member portal</a>
             {account.accessLevel==="super_admin"&&<a href={onSwitchAccount?"/admin":"/committee"}><ArrowUpRight size={16}/>{onSwitchAccount?"Administration":"Committee dashboard"}</a>}
             <ThemeButton withText/>
             <button onClick={()=>setLanguage(language==="en"?"id":"en")}><Globe size={16}/>Site language · {language==="en"?"English":"Indonesia"}</button>

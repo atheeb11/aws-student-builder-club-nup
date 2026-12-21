@@ -1,5 +1,6 @@
 import {permits as can,isPresident as president,available,kitReady} from '../src/lib/permissions.ts';
 import {membershipForReview} from '../src/lib/memberStatus.ts';
+import {officerCard} from '../src/lib/cards.ts';
 import {mergeRegistrations} from './registrations.js';
 import {INITIAL_ENTERPRISE_STATE} from '../src/data/committeeSeed.ts';
 
@@ -38,9 +39,13 @@ export function identify(email,state){
  const member=state.members.find(x=>x.email===email);
  if(['archived','suspended'].includes(officer?.status)||member?.membershipStatus==='suspended')return {blocked:true};
  const result=officer?.status==='active'?{email,role:president(officer)?'admin':'committee',accountId:officer.id}:{email,role:'member'};
+ // The personal portal uses only this email's records, never a workspace projection.
+ if(officer)result.officer={card:officerCard(officer),status:officer.status,
+  activatedAt:officer.status==='active'?officer.activatedAt:undefined};
  if(member){
-  const {fullName,registrationNumber,membershipStatus,ktmVerification,builderKitStatus}=member;
-  result.member={fullName,registrationNumber,membershipStatus,ktmVerification,builderKitStatus};
+  const {fullName,registrationNumber,membershipStatus,ktmVerification,builderKitStatus,faculty,studyProgram,registeredAt,verifiedAt}=member;
+  result.member={fullName,registrationNumber,membershipStatus,ktmVerification,builderKitStatus,faculty,studyProgram,registeredAt,
+   activatedAt:membershipStatus==='active'&&ktmVerification==='approved'?verifiedAt:undefined};
   if(kitReady(member)&&['invited','registered'].includes(builderKitStatus)&&state.kitFormUrl)result.member.kitFormUrl=state.kitFormUrl;
  }
  return result;

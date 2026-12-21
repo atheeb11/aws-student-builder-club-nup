@@ -9,6 +9,7 @@ import {useClubData} from "@/context/ClubDataContext";
 import {CLUB_EMAIL,REGISTRATION_URL} from "@/lib/constants";
 import {ClubBrand,ThemeButton,LoadingPortal} from "@/components/dashboard/PortalUI";
 import {CardWallet} from "@/components/dashboard/DigitalIdCard";
+import {dashboardURL} from "@/lib/portalRoutes";
 import {studentCard} from "@/lib/cards";
 
 export default function MemberPage(){
@@ -19,17 +20,25 @@ export default function MemberPage(){
   const id=language==="id";
   const t=(a:string,b:string)=>id?b:a;
   useEffect(()=>{
-    if(!loading&&!problem&&session?.role!=="member")location.replace("/"+(session?.role||"login"));
-    if(session?.role==="member")document.title=(language==="id"?"Keanggotaan saya":"My membership")+" | AWS Student Builder Club";
+    if(!loading&&!problem&&!session?.role)location.replace("/login");
+    if(session?.role)document.title=(language==="id"?"Keanggotaan saya":"My membership")+" | AWS Student Builder Club";
   },[session,loading,problem,language]);
   useEffect(()=>{
     if(!copyState)return;
     const timer=setTimeout(()=>setCopyState(""),3000);
     return ()=>clearTimeout(timer);
   },[copyState]);
-  if(session?.role!=="member")return <LoadingPortal message={problem||t("Checking your account…","Memeriksa akun…")}/>;
-  const member=session.member;
-  const active=member?.membershipStatus==="active"&&member.ktmVerification==="approved";
+  if(!session?.role)return <LoadingPortal message={problem||t("Checking your account…","Memeriksa akun…")}/>;
+  const {member,officer}=session;
+  const staff=session.role==="admin"||session.role==="committee";
+  const date=(value?:string)=>value&&Number.isFinite(Date.parse(value))
+    ?new Intl.DateTimeFormat(id?"id-ID":"en-GB",{dateStyle:"medium",timeZone:"Asia/Jakarta"}).format(new Date(value)):null;
+  const registered=date(member?.registeredAt);
+  const activated=date(member?.activatedAt);
+  const officerSince=date(officer?.activatedAt);
+  const membership=member?.membershipStatus==="active"&&member.ktmVerification!=="approved"
+    ?member.ktmVerification:member?.membershipStatus;
+  const active=membership==="active";
   const labels:Record<string,string>={
     pending:t("Pending","Menunggu verifikasi"),active:t("Active","Aktif"),
     approved:t("Approved","Disetujui"),rejected:t("Rejected","Ditolak"),
@@ -42,6 +51,20 @@ export default function MemberPage(){
     resubmit_required:t("Please contact the committee to resubmit your KTM. Keep your existing registration number.","Hubungi pengurus untuk mengirim ulang KTM. Gunakan nomor pendaftaran yang sama."),
     pending:t("The committee is reviewing your student ID. Keep your registration number for any follow-up.","Pengurus sedang memeriksa KTM Anda. Simpan nomor pendaftaran untuk keperluan selanjutnya."),
   };
+  const officerDetails=officer&&<section className="club-panel club-summary">
+    <div className="club-section-title">
+      <h2>{t("Committee access","Akses pengurus")}</h2>
+      <span className="club-status" data-status={officer.status}>{staff?labels.active:t("Pending activation","Menunggu aktivasi")}</span>
+    </div>
+    <dl>
+      {!member&&<div><dt>{t("Name","Nama")}</dt><dd>{officer.card.name}</dd></div>}
+      <div><dt>{t("Committee ID","ID pengurus")}</dt><dd>{officer.card.number}</dd></div>
+      <div><dt>{t("Position","Jabatan")}</dt><dd>{officer.card.title}</dd></div>
+      <div><dt>{t("Division","Divisi")}</dt><dd>{officer.card.team}</dd></div>
+      {staff&&officerSince&&<div><dt>{t("Activated on","Diaktifkan pada")}</dt><dd>{officerSince}</dd></div>}
+    </dl>
+    {!staff&&<p>{t("The president needs to activate your committee access. This does not affect your member registration.","Ketua perlu mengaktifkan akses pengurus Anda. Proses ini tidak memengaruhi pendaftaran anggota Anda.")}</p>}
+  </section>;
   const links=[
     {label:t("Events & workshops","Acara dan lokakarya"),href:"/#events",Icon:CalendarDays},
     {label:t("Club projects","Proyek klub"),href:"/#projects",Icon:CodeXml},
@@ -63,31 +86,54 @@ export default function MemberPage(){
     <main className="club-wrap">
       <div className="club-pagehead">
         <div><h1>{t("My membership","Keanggotaan saya")}</h1><p><ShieldCheck size={16}/>{session.email}</p></div>
-        {member&&<div className="club-actions">
-          <button className="club-btn" onClick={async()=>{
+        {(member||staff)&&<div className="club-actions">
+          {member&&<button className="club-btn" onClick={async()=>{
             try{await navigator.clipboard.writeText(member.registrationNumber);setCopyState("done");}catch{setCopyState("failed");}
-          }}>{copyState==="done"?<Check size={15}/>:<Copy size={15}/>}<span aria-live="polite">{copyState==="done"?t("Copied","Disalin"):t("Copy number","Salin nomor")}</span></button>
+          }}>{copyState==="done"?<Check size={15}/>:<Copy size={15}/>}<span aria-live="polite">{copyState==="done"?t("Copied","Disalin"):t("Copy number","Salin nomor")}</span></button>}
+          {staff&&<a href={dashboardURL(session.role)} className="club-btn dark">
+            {session.role==="admin"?t("Admin dashboard","Dasbor admin"):t("Committee dashboard","Dasbor pengurus")}<ArrowRight size={16}/>
+          </a>}
         </div>}
       </div>
       {copyState==="failed"&&<p className="club-note" role="alert">{t("Select the number on your card to copy it manually.","Pilih nomor pada kartu untuk menyalinnya secara manual.")}</p>}
-      {member?<section className="club-member-info" data-printable={active}>
+      {member?<><section className="club-member-info" data-printable={active}>
         <CardWallet key={member.registrationNumber+active} id={id} card={studentCard(member.fullName,member.registrationNumber)}
-          inactive={active?undefined:labels[member.membershipStatus==="active"?member.ktmVerification:member.membershipStatus]}/>
+          inactive={active?undefined:labels[membership||"pending"]||labels.pending}/>
         <div className="club-panel club-summary">
           <h2>{t("Registration details","Detail pendaftaran")}</h2>
           <dl>
-            <div><dt>{t("Membership","Keanggotaan")}</dt><dd data-status={member.membershipStatus} className="club-status">{labels[member.membershipStatus]}</dd></div>
+            <div><dt>{t("Membership","Keanggotaan")}</dt><dd data-status={membership} className="club-status">{labels[membership||"pending"]||labels.pending}</dd></div>
+            {active&&activated&&<div><dt>{t("Activated on","Diaktifkan pada")}</dt><dd>{activated}</dd></div>}
             <div><dt>{t("Student ID (KTM)","Kartu mahasiswa (KTM)")}</dt><dd>{labels[member.ktmVerification]}</dd></div>
             <div><dt>AWS Builder Kit</dt><dd>{labels[member.builderKitStatus]}</dd></div>
           </dl>
           <MyKit id={id}/>
-          <p>{followUp[member.membershipStatus]||t("For help with your membership, reply to your registration email and include your registration number.","Untuk bantuan keanggotaan, balas email pendaftaran dan sertakan nomor pendaftaran Anda.")}</p>
+          <p>{followUp[membership||"pending"]||t("For help with your membership, reply to your registration email and include your registration number.","Untuk bantuan keanggotaan, balas email pendaftaran dan sertakan nomor pendaftaran Anda.")}</p>
         </div>
-      </section>:<section className="club-panel club-enrol">
+      </section>
+      <div className="club-member-records">
+        <section className="club-panel club-summary">
+          <h2>{t("Member profile","Profil anggota")}</h2>
+          <dl>
+            <div><dt>{t("Full name","Nama lengkap")}</dt><dd>{member.fullName}</dd></div>
+            <div><dt>{t("Registration number","Nomor pendaftaran")}</dt><dd>{member.registrationNumber}</dd></div>
+            {registered&&<div><dt>{t("Registered on","Terdaftar pada")}</dt><dd>{registered}</dd></div>}
+            {member.faculty&&<div><dt>{t("Faculty","Fakultas")}</dt><dd>{member.faculty}</dd></div>}
+            {member.studyProgram&&<div><dt>{t("Study program","Program studi")}</dt><dd>{member.studyProgram}</dd></div>}
+          </dl>
+        </section>
+        {officerDetails}
+      </div></>:<>
+      {officer&&<div className="club-member-info" data-printable={staff}>
+        <CardWallet key={officer.card.number+staff} id={id} card={officer.card}
+          inactive={staff?undefined:t("Pending activation","Menunggu aktivasi")}/>
+        {officerDetails}
+      </div>}
+      <section className="club-panel club-enrol">
         <div><h2>{t("Register with the club","Daftar sebagai anggota klub")}</h2>
-          <p>{t("Your university email is verified. We couldn’t find a registration for this address. If you’ve already registered, wait a few minutes and refresh this page before applying again.","Email universitas Anda telah terverifikasi. Kami belum menemukan pendaftaran dengan alamat ini. Jika sudah mendaftar, tunggu beberapa menit dan muat ulang halaman ini.")}</p></div>
+          <p>{t("No member registration was found for this email. If you just registered, refresh in a few minutes. If you used another university email, sign out and use that address.","Pendaftaran anggota untuk email ini belum ditemukan. Jika baru mendaftar, muat ulang dalam beberapa menit. Jika memakai email universitas lain, keluar dan masuk dengan email tersebut.")}</p></div>
         <a className="club-btn primary" href={REGISTRATION_URL} target="_blank" rel="noreferrer">{t("New member registration","Pendaftaran anggota baru")}<ArrowUpRight size={16}/></a>
-      </section>}
+      </section></>}
       <div className="club-member-links">
         <section className="club-panel"><div className="club-section-title"><h2>{t("AWS learning","Belajar AWS")}</h2><GraduationCap size={20}/></div>
           {resources.map((r,i)=>r&&<a key={r.id} className="club-resource" href={r.url} target="_blank" rel="noreferrer"><strong>{r.title}</strong><span>{resourceLabels[i]}</span><ArrowUpRight size={16}/></a>)}
