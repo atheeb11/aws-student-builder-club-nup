@@ -3,7 +3,7 @@
 import { publicLink } from "@/lib/publicRoutes";
 import React, { useState, useEffect, useRef } from "react";
 import { ClubWordmark } from "./ClubWordmark";
-import { X, Globe, ArrowUpRight, ChevronDown, ChevronRight, UserRound } from "lucide-react";
+import { X, Globe, ArrowUpRight, ChevronDown, UserRound } from "lucide-react";
 import styles from "./Navbar.module.css";
 import { useLanguage } from "@/context/LanguageContext";
 import { REGISTRATION_URL } from "@/lib/constants";
@@ -135,6 +135,7 @@ export function Navbar({ teamPage = false }: { teamPage?: boolean }) {
         {id ? "Masuk" : "Sign in"}
       </a>
       <a href={REGISTRATION_URL} className={styles.join} onClick={closeMenu}
+        aria-label={t.nav.join + (id ? " — buka pendaftaran anggota di tab baru" : " — open member registration in a new tab")}
         target="_blank" rel="noopener noreferrer">
         {t.nav.join}
         <ArrowUpRight size={17} strokeWidth={2.2} aria-hidden="true" />
@@ -207,14 +208,6 @@ export function Navbar({ teamPage = false }: { teamPage?: boolean }) {
             <div className={styles.sections}>{links}</div>
             <div className={styles.account}>
               <div className={styles.mobileActions}>{actions}</div>
-              <div className={styles.staff}>
-                <a href="/committee" onClick={closeMenu}>
-                  {id ? "Pengurus" : "Committee"} <ChevronRight size={15} aria-hidden="true" />
-                </a>
-                <a href="/admin" onClick={closeMenu}>
-                  {t.nav.admin} <ChevronRight size={15} aria-hidden="true" />
-                </a>
-              </div>
             </div>
           </nav>
         )}

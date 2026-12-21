@@ -68,7 +68,7 @@
   gap: 8px;
 }
 .group h2 button[aria-expanded=true] svg { transform: rotate(180deg); color: #ffb647; }
-.group h2 > span, .group ul[data-expanded=false], .member { display: none; }
+.member { display: none; }
 .group ul { padding-bottom: 10px; }
 .group a { gap: 6px; min-height: 44px; width: fit-content; }
 .group a svg { color: #98b0ca; }
@@ -82,7 +82,7 @@
   line-height: 1.65;
 }
 .copyright, .disclosure { grid-column: 1/-1; }
-.policies { gap: clamp(14px, 3.6vw, 26px); grid-row: 2; grid-column: 1/-1; color: white; }
+.policies { gap: clamp(8px, 2vw, 14px); grid-row: 2; grid-column: 1/-1; color: white; }
 .policies button, .social a { min-height: 44px; }
 .top {
   grid-row: 1;
@@ -140,8 +140,6 @@
   .contact address a { padding-bottom: 0; }
   .actions { grid-row: 1; grid-column: 2; }
   .group { border: none; }
-  .group h2 > span, .group ul[data-expanded=false] { display: block; }
-  .group h2 button { display: none; }
   .group h2 { font-size: 15px; font-weight: 660; margin-bottom: 10px; }
   .group ul { padding: 0; }
   .group a { min-height: 37px; }

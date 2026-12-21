@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowUp, ArrowUpRight, ChevronDown, Mail, MapPin, UserRound, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useClubData } from "@/context/ClubDataContext";
@@ -20,20 +20,29 @@ const networks = [
 
 const clubPages = ["about", "programs", "events", "projects", "team"] as const;
 
+const compactFooter = "(max-width: 41.999rem)";
+function subscribeFooter(update: () => void) {
+  const media = matchMedia(compactFooter);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+
 function FooterLinks({ title, children }: { title: string; children: ReactNode }) {
   const listId = useId();
+  const compact = useSyncExternalStore(subscribeFooter, () => matchMedia(compactFooter).matches, () => false);
   const [expanded, setExpanded] = useState(false);
   return (
-    <nav className={styles.group} aria-label={title}>
-      <h2>
-        <span>{title}</span>
-        <button type="button" aria-expanded={expanded} aria-controls={listId}
-          onClick={() => setExpanded(value => !value)}>
-          {title}
-          <ChevronDown size={18} aria-hidden="true" />
-        </button>
+    <nav className={styles.group} aria-labelledby={listId + "-title"}>
+      <h2 id={listId + "-title"}>
+        {compact ? (
+          <button type="button" aria-expanded={expanded} aria-controls={listId}
+            onClick={() => setExpanded(value => !value)}>
+            {title}
+            <ChevronDown size={18} aria-hidden="true" />
+          </button>
+        ) : title}
       </h2>
-      <ul id={listId} data-expanded={expanded}>{children}</ul>
+      <ul id={listId} hidden={compact && !expanded}>{children}</ul>
     </nav>
   );
 }
@@ -73,7 +82,8 @@ export function Footer({ teamPage = false }: { teamPage?: boolean }) {
               </a>
             </address>
             <div className={styles.actions}>
-              <a href={REGISTRATION_URL} className={styles.join} target="_blank" rel="noopener noreferrer">
+              <a href={REGISTRATION_URL} className={styles.join} target="_blank" rel="noopener noreferrer"
+                aria-label={t.nav.join + (id ? " — buka formulir anggota Nusa Putra" : " — open the Nusa Putra membership form")}>
                 {t.nav.join} <ArrowUpRight size={17} strokeWidth={2.2} aria-hidden="true" />
               </a>
               <a href="/login" className={styles.signIn}>
@@ -98,10 +108,9 @@ export function Footer({ teamPage = false }: { teamPage?: boolean }) {
           </FooterLinks>
           <FooterLinks title={id ? "Portal anggota" : "Member access"}>
             <li className={styles.member}><a href="/login">{id ? "Masuk sebagai anggota" : "Member sign-in"}</a></li>
+            <li><a href={publicLink("register", teamPage)}>{id ? "Pendaftaran anggota" : "Member registration"}</a></li>
             <li><a href={KIT_URL}>AWS Builder Kit</a></li>
             <li><a href={publicLink("faq", teamPage)}>{t.nav.faq}</a></li>
-            <li><a href="/committee">{id ? "Portal pengurus" : "Committee portal"}</a></li>
-            <li><a href="/admin">{t.nav.admin}</a></li>
           </FooterLinks>
         </div>
 
@@ -109,6 +118,7 @@ export function Footer({ teamPage = false }: { teamPage?: boolean }) {
           <p className={styles.copyright}>{t.footer.copyright}</p>
           <div className={styles.policies}>
             <button type="button" onClick={() => setLegalModal("privacy")}>{t.footer.privacy}</button>
+            <span aria-hidden="true">·</span>
             <button type="button" onClick={() => setLegalModal("terms")}>{t.footer.terms}</button>
           </div>
           <button type="button" className={styles.top} onClick={scrollToTop}

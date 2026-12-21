@@ -22,7 +22,8 @@ export function HeroSection() {
             </h1>
             <p className={styles.description}>{t.hero.description}</p>
             <div className={styles.actions}>
-              <a className={styles.join} href={REGISTRATION_URL} target="_blank" rel="noopener noreferrer">
+              <a className={styles.join} href={REGISTRATION_URL} target="_blank" rel="noopener noreferrer"
+                aria-label={t.hero.primaryCta + (language === "id" ? " — daftar sebagai anggota AWS Student Builder Club" : " — apply for AWS Student Builder Club membership")}>
                 {t.hero.primaryCta} <ArrowUpRight size={18} strokeWidth={2.2} aria-hidden="true" />
               </a>
               <a className={styles.programs} href="#programs">
