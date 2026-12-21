@@ -5,7 +5,7 @@ import {operate,registerKit,inviteOnApproval} from './operations.js';
 import {reviewRegistration} from './review.js';
 import {ingest,uploader} from './registrations.js';
 import {check,identify,projection,readClub,saveClub,university,update} from './access.js';
-import {dashboardURL,hasKitAccess,legacyMemberURL,legacySignIn,signInDestination} from '../src/lib/portalRoutes.ts';
+import {committeeSignIn,dashboardURL,hasKitAccess,legacyMemberURL,legacySignIn,signInDestination} from '../src/lib/portalRoutes.ts';
 import {KIT_URL} from '../src/lib/constants.ts';
 const pages=PAGES;
 const json=(body,status=200,headers={})=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',...headers}});
@@ -134,9 +134,13 @@ async function route(req,env,ctx){
  if(path==='/api/session'&&get)return json({...person,provider:identity.provider,direct:configured(env)});
  if(!api){
   const oldLink=path===legacyMemberURL&&url.searchParams.get('view')!=='dashboard';
-  if(!person.role)return redirect(oldLink?legacySignIn:'/login');
-  if(oldLink&&hasKitAccess(person.member))return redirect(KIT_URL);
-  if(path!=='/'+person.role&&!(path==='/committee'&&person.role==='admin'))return redirect(dashboardURL(person.role));
+  if(path===legacyMemberURL){
+   if(!person.role)return redirect(oldLink?legacySignIn:'/login');
+   if(oldLink&&hasKitAccess(person.member))return redirect(KIT_URL);
+   return html('member');
+  }
+  if(!person.role||(path==='/committee'&&!person.accountId))return redirect(committeeSignIn);
+  if(path==='/admin'&&person.role!=='admin')return redirect(dashboardURL(person.role));
   return html(path.slice(1));
  }
  check(person.role,identity.email?403:401,'University sign-in required.');
