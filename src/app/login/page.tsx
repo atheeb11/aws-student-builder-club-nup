@@ -15,38 +15,73 @@ import { committeeSignIn, dashboardURL } from "@/lib/portalRoutes";
 import { CLUB_EMAIL, REGISTRATION_URL } from "@/lib/constants";
 import styles from "./login.module.css";
 
+type Design = "dusk" | "badge" | undefined;
 type Translate = (en: string, id: string) => string;
 
 export default function Login() {
+  return (
+    <Suspense fallback={<div className={styles.splash}><ClubWordmark /></div>}>
+      <LoginView />
+    </Suspense>
+  );
+}
+
+function LoginView() {
+  const params = useSearchParams();
+  const requested = params.get("design");
+  const design: Design = requested === "dusk" || requested === "badge" ? requested : undefined;
+  const committee = params.get("portal") === "committee";
   const { language, setLanguage, t } = useLanguage();
   const en = language === "en";
   const tr: Translate = (english, indonesian) => en ? english : indonesian;
   const home = tr("Club home", "Beranda klub");
 
+  const logo = (
+    <Link prefetch={false} href="/" aria-label={"AWS Student Builder Club — " + home} className={styles.logo}>
+      <ClubWordmark university={t.nav.university} />
+    </Link>
+  );
+  // Never carry a code from the previous portal across browser history changes.
+  const signIn = <SignIn key={committee ? "committee" : "member"} tr={tr} committee={committee} design={design} />;
+
   return (
-    <main lang={language} className={styles.page}>
-      <div className={styles.brand}>
-        <Link prefetch={false} href="/" aria-label={"AWS Student Builder Club — " + home} className={styles.logo}>
-          <ClubWordmark university={t.nav.university} />
-        </Link>
+    <main lang={language} className={styles.page} data-design={design}>
+      {!design && <div className={styles.brand}>
+        {logo}
         <div aria-hidden="true" className={styles.art} />
         <div className={styles.location}>
           <MapPin size={16} aria-hidden="true" />Sukabumi, Indonesia
         </div>
-      </div>
+      </div>}
       <div className={styles.panel}>
         <header className={styles.toolbar}>
-          <Link prefetch={false} href="/"><ArrowLeft size={17} aria-hidden="true" />{home}</Link>
-          <button type="button" lang={en ? "id" : "en"} onClick={() => setLanguage(en ? "id" : "en")}>
-            <Globe2 size={16} aria-hidden="true" />{en ? "Bahasa Indonesia" : "English"}
+          {design === "dusk" && logo}
+          <Link prefetch={false} className={styles.home} href="/"><ArrowLeft size={17} aria-hidden="true" />{home}</Link>
+          <button type="button" lang={en ? "id" : "en"} aria-label={en ? "Bahasa Indonesia" : "English"} onClick={() => setLanguage(en ? "id" : "en")}>
+            <Globe2 size={16} aria-hidden="true" />
+            <span>{en ? "Bahasa Indonesia" : "English"}</span>
+            {design && <span className={styles.shortLang}>{en ? "ID" : "EN"}</span>}
           </button>
         </header>
         <div className={styles.center}>
-          <Suspense fallback={<Loading tr={tr} />}>
-            <Portal tr={tr} />
-          </Suspense>
+          {design === "badge" ? (
+            <div className={styles.pass}>
+              <div className={styles.passTop}>
+                <svg aria-hidden="true" className={styles.engraving} viewBox="0 0 450 145" preserveAspectRatio="none">
+                  {Array.from({ length: 17 }, (_, i) => (
+                    <path key={i} d={"M130 158 C330 " + (124 + i * 7) + " 352 " + (15 + i * 2) + " 460 " + (5 + i * 4)} fill="none" stroke="#72b1ec" strokeWidth=".65" opacity=".42" />
+                  ))}
+                  <path d="M243 148 Q351 88 454 88 L454 97 Q355 95 243 148" fill="#ffa10d" />
+                </svg>
+                {logo}
+              </div>
+              <span aria-hidden="true" className={styles.strap}><i /></span>
+              {signIn}
+            </div>
+          ) : signIn}
         </div>
         <footer className={styles.footer}>
+          {design === "dusk" && <span className={styles.place}><MapPin size={15} aria-hidden="true" />{tr("Sukabumi, West Java", "Sukabumi, Jawa Barat")}</span>}
           <a href={"mailto:" + CLUB_EMAIL}><CircleHelp size={16} aria-hidden="true" />{tr("Sign-in help", "Bantuan masuk")}</a>
           <Link prefetch={false} href="/privacy">{tr("Privacy", "Privasi")}</Link>
           <Link prefetch={false} href="/terms">{tr("Terms", "Ketentuan")}</Link>
@@ -63,13 +98,9 @@ function Loading({ tr }: { tr: Translate }) {
   </p>;
 }
 
-function Portal({ tr }: { tr: Translate }) {
-  const committee = useSearchParams().get("portal") === "committee";
-  // A history change must not carry an in-progress verification into the other portal.
-  return <SignIn key={committee ? "committee" : "member"} tr={tr} committee={committee} />;
-}
-
-function SignIn({ tr, committee }: { tr: Translate; committee: boolean }) {
+function SignIn({ tr, committee, design }: { tr: Translate; committee: boolean; design: Design }) {
+  const memberPath = design ? "/login?design=" + design : "/login";
+  const staffPath = design ? committeeSignIn + "&design=" + design : committeeSignIn;
   const { session, loading, logout, problem } = useEnterprise();
   const { language } = useLanguage();
   const [identifier, setIdentifier] = useState("");
@@ -170,7 +201,7 @@ function SignIn({ tr, committee }: { tr: Translate; committee: boolean }) {
   return (
     <section className={styles.content} aria-labelledby="login-heading">
       {sent && !session?.role && <p className={styles.context}><MailOpen size={17} aria-hidden="true" />{portal}</p>}
-      <h1 id="login-heading">{title}</h1>
+      <h1 id="login-heading">{!sent && !session?.role && design === "dusk" ? welcome : title}</h1>
       {session?.role ? (
         <>
           <p className={styles.description}>{session.email}</p>
@@ -191,14 +222,18 @@ function SignIn({ tr, committee }: { tr: Translate; committee: boolean }) {
       ) : (
         <>
           {!sent && <>
-            <p className={styles.description}>{committee
+            <p className={styles.description}>{design
+              ? committee ? tr("Sign in with your activated university email.", "Masuk dengan email kampus yang telah diaktifkan.")
+                : design === "badge" ? tr("Open your digital ID and check your kit status.", "Lihat kartu anggota digital dan status kit Anda.")
+                : tr("Sign in to your club account.", "Masuk ke akun klub Anda.")
+              : committee
               ? tr("Open the committee dashboard with your activated university email.", "Buka dasbor pengurus dengan email kampus yang sudah diaktifkan.")
               : tr("Access your digital ID, membership details and Builder Kit status.", "Lihat kartu anggota digital, detail keanggotaan, dan status Builder Kit.")}</p>
             <nav aria-label={tr("Sign-in portal", "Portal masuk")} className={styles.tabs}>
-              <Link prefetch={false} href="/login" onClick={event => { if (busy) event.preventDefault(); }} aria-current={!committee ? "page" : undefined}>
+              <Link prefetch={false} href={memberPath} onClick={event => { if (busy) event.preventDefault(); }} aria-current={!committee ? "page" : undefined}>
                 <UserRound size={17} aria-hidden="true" />{tr("Member", "Anggota")}
               </Link>
-              <Link prefetch={false} href={committeeSignIn} aria-current={committee ? "page" : undefined}
+              <Link prefetch={false} href={staffPath} aria-current={committee ? "page" : undefined}
                 onClick={event => { if (busy) event.preventDefault(); }}>
                 <UsersRound size={18} aria-hidden="true" />{tr("Committee", "Pengurus")}
               </Link>
@@ -227,7 +262,9 @@ function SignIn({ tr, committee }: { tr: Translate; committee: boolean }) {
                 <Mail size={19} aria-hidden="true" />
                 <input key="email" ref={field} value={identifier} onChange={e => { setIdentifier(e.target.value); setError(""); }}
                   type={committee ? "email" : "text"} name={committee ? "email" : "identifier"} id="email"
-                  placeholder={committee ? "name@nusaputra.ac.id" : tr("Email or AWS-UNP number", "Email atau nomor AWS-UNP")}
+                  placeholder={committee ? "name@nusaputra.ac.id" : design
+                    ? tr("Email or AWS-UNP ID", "Email atau ID AWS-UNP")
+                    : tr("Email or AWS-UNP number", "Email atau nomor AWS-UNP")}
                   autoComplete={committee ? "email" : "username"} autoCapitalize="none" spellCheck={false} required maxLength={104}
                   readOnly={busy} aria-describedby="sign-in-help" aria-invalid={!!error} aria-errormessage={error ? "sign-in-error" : undefined} />
               </div>
