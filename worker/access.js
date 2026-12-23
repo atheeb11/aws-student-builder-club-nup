@@ -2,7 +2,7 @@ import {permits as can,isPresident as president,available,kitReady} from '../src
 import {membershipForReview} from '../src/lib/memberStatus.ts';
 import {officerCard} from '../src/lib/cards.ts';
 import {mergeRegistrations} from './registrations.js';
-import {INITIAL_ENTERPRISE_STATE} from '../src/data/committeeSeed.ts';
+import {DIVISION_ACCOUNTS,INITIAL_ENTERPRISE_STATE} from '../src/data/committeeSeed.ts';
 
 export const university = v => typeof v==='string' && v.length<=104 && /^[a-z0-9]+(?:[._+-][a-z0-9]+)*@nusaputra\.ac\.id$/.test(v);
 export function check(ok,status=403,message="Access denied.") {
@@ -26,6 +26,14 @@ function reconcileMembership(member){
 export async function readClub(env){
  const row=await env.DB.prepare('SELECT revision,content FROM club WHERE id=1').first();
  const state=row?JSON.parse(row.content):structuredClone(INITIAL_ENTERPRISE_STATE);
+ // Existing D1 snapshots predate these profiles. Append only missing IDs.
+ // Keep activation, permission edits and archived records intact on every read.
+ if(row){
+  const ids=new Set(state.committee.map(account=>account.id));
+  for(const account of DIVISION_ACCOUNTS){
+   if(!ids.has(account.id))state.committee.push(structuredClone(account));
+  }
+ }
  await mergeRegistrations(env,state);
  state.members=state.members.map(reconcileMembership);
  const admin=state.committee[0];

@@ -52,6 +52,8 @@ export function MemberPass({card, inactive, id=false}:{card:Card;inactive?:strin
   const length=card.name.length;
   const size=length>80?2.9:length>60?3.35:length>42?4.1:length>30?4.7:length>16?5.4:6.43;
   const receipt=!!inactive&&!officer;
+  const title=officer ? inactive || card.title : receipt
+    ? (id?"Bukti pendaftaran":"Registration receipt") : id?"Anggota Klub":card.title;
   return <div className={s.frame}>
     <article className={s.face}>
       <Lines/>
@@ -59,8 +61,8 @@ export function MemberPass({card, inactive, id=false}:{card:Card;inactive?:strin
       <div className={s.brand}><ClubWordmark/></div>
       <div className={s.person}>
         <strong style={{fontSize:size+"cqw"}}>{card.name}</strong>
-        <span data-wide={card.title.length>15}>{receipt?(id?"Bukti pendaftaran":"Registration receipt"):id&&!officer?"Anggota Klub":card.title}</span>
-        <div data-wide={card.team.length>23}>{inactive||(!officer&&id?"Keanggotaan Mahasiswa":card.team)}</div>
+        <span data-wide={title.length>15}>{title}</span>
+        <div data-wide={card.team.length>23}>{officer ? card.team : inactive || (id?"Keanggotaan Mahasiswa":card.team)}</div>
       </div>
       <div className={s.details} data-student={!officer}>
         <div><span>{officer?"Committee ID":receipt?(id?"Nomor pendaftaran":"Registration"):(id?"ID anggota":"Member ID")}</span>
