@@ -5,6 +5,7 @@ import {
   PermissionAction,
   RoleAccessLevel,
 } from "@/types/enterprise";
+import { DIVISION_MEMBERS } from "./committeeProfiles";
 
 const ALL_ACTIONS: PermissionAction[] = [
   "view",
@@ -157,6 +158,24 @@ export function buildDefaultPermissions(
 }
 
 const NOW = "2026-12-19T00:00:00.000Z";
+
+export const DIVISION_ACCOUNTS: CommitteeAccount[] = DIVISION_MEMBERS.map(profile => ({
+  id: profile.id,
+  fullName: profile.fullName,
+  position: profile.teamName,
+  teamId: profile.teamId,
+  teamName: profile.teamName,
+  accessLevel: profile.teamId,
+  accessLabel: profile.accessLabel,
+  portraitUrl: profile.portraitUrl,
+  posterUrl: profile.posterUrl,
+  studyProgram: "Nusa Putra University",
+  status: "pending_activation",
+  mfaEnabled: false,
+  responsibilities: [profile.bio.en],
+  permissions: buildDefaultPermissions(profile.teamId),
+  createdAt: "2026-12-23T00:00:00.000Z",
+}));
 
 export const OFFICIAL_COMMITTEE_SEED: CommitteeAccount[] = [
   {
@@ -471,6 +490,7 @@ export const OFFICIAL_COMMITTEE_SEED: CommitteeAccount[] = [
     permissions: buildDefaultPermissions("media"),
     createdAt: NOW,
   },
+  ...DIVISION_ACCOUNTS,
 ];
 
 export const INITIAL_ENTERPRISE_STATE: EnterpriseState = {

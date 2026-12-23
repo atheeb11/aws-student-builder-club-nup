@@ -1,5 +1,6 @@
 import { CLUB_EMAIL } from "@/lib/constants";
 import { ClubDataState } from "@/types/club";
+import { DIVISION_MEMBERS } from "./committeeProfiles";
 
 export const DEFAULT_CLUB_DATA: ClubDataState = {
   metrics: [
@@ -468,6 +469,16 @@ export const DEFAULT_CLUB_DATA: ClubDataState = {
       },
       order: 15,
     },
+    ...DIVISION_MEMBERS.map((profile, index) => ({
+      id: profile.id,
+      fullName: profile.fullName,
+      position: profile.position,
+      roleLabel: profile.teamName,
+      studyProgram: "Nusa Putra University",
+      photoUrl: profile.posterUrl,
+      bio: profile.bio,
+      order: 16 + index,
+    })),
   ],
   resources: [
     {
