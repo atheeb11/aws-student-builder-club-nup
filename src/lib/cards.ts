@@ -15,7 +15,7 @@ export function officerCard(account:CommitteeAccount):Card {
     kind:"committee", name:fullName, number:id,
     title:position!==teamName ? position : isCoordinator ? "Team Coordinator" : "Committee Member",
     team:teamName,
-    portrait:/^\/images\/portraits\/(?:[1-9]|1[0-5])\.jpg$/.test(portraitUrl) ? portraitUrl : undefined
+    portrait:/^\/images\/portraits\/(?:[1-9]|1\d|20)\.jpg$/.test(portraitUrl) ? portraitUrl : undefined
   };
 }
 
