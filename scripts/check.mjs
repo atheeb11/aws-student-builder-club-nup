@@ -71,6 +71,34 @@ assert.equal((await call('/admin',admin)).status,200);
 assert.equal((await session(member)).role,'member');
 const original=await work(admin);
 const list=original.state.committee;
+// Replay an older D1 snapshot, then save the expanded roster and read it twice.
+{
+ db.exec('SAVEPOINT division_roster');
+ const additions=['PI-003','PI-004','EW-002','PR-002','PR-003'].map(id=>'AWS-NPU-'+id);
+ const legacy=structuredClone(original.state);
+ delete legacy.kitRoster;
+ legacy.committee=legacy.committee.filter(c=>!additions.includes(c.id));
+ legacy.committee[1].status='suspended';
+ legacy.committee[1].permissions={};
+ db.prepare('INSERT INTO club(id,revision,content) VALUES(1,1,?)').run(JSON.stringify(legacy));
+ const expanded=(await work(admin)).state.committee;
+ assert.deepEqual(expanded.slice(0,legacy.committee.length),legacy.committee);
+ assert.equal(expanded.length,legacy.committee.length+additions.length);
+ for(const [i,id] of additions.entries()){
+  const profile=expanded.find(c=>c.id===id);
+  assert.equal(profile.status,'pending_activation');
+  assert.equal(profile.email,undefined);
+  assert.equal(profile.portraitUrl,'/images/portraits/'+(16+i)+'.jpg');
+  assert.ok(teamPage.includes(profile.fullName)&&teamPage.includes(profile.portraitUrl));
+  assert.ok(fs.existsSync('dist'+profile.posterUrl));
+  assert.equal((await call('/api/cards/issue',admin,{kind:'committee',number:id},{},'POST')).status,403);
+ }
+ expanded.at(-1).status='archived';
+ db.prepare('UPDATE club SET content=? WHERE id=1').run(JSON.stringify({...legacy,committee:expanded}));
+ for(let n=0;n<2;n++)assert.deepEqual((await work(admin)).state.committee,expanded);
+ db.exec('ROLLBACK TO division_roster; RELEASE division_roster');
+ console.log('PASS — five new officer profiles, pending cards and existing D1 roster preservation');
+}
 list[1].email=officer;list[1].status='active';
 assert.equal((await patch(admin,0,{committee:list},{origin:'https://elsewhere.test'})).status,403);
 assert.equal((await patch(admin,0,{committee:list})).status,200);
