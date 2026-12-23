@@ -11,6 +11,7 @@ import type { TeamMember, TeamPosition } from "@/types/club";
 const divisions = {
   leadership: { en: "Leadership", id: "Pengurus inti" },
   technical: { en: "Technical", id: "Teknis" },
+  projects: { en: "Projects & Innovation", id: "Proyek dan Inovasi" },
   events: { en: "Events", id: "Acara" },
   media: { en: "Creative & media", id: "Kreatif dan media" },
   relations: { en: "Public relations", id: "Humas" },
@@ -42,10 +43,12 @@ const titles: Record<TeamPosition, { en: string; id: string }> = {
   "Community Development Division": { en: "Membership & Community", id: "Keanggotaan dan Komunitas" },
 };
 
+function divisionOf(member: TeamMember): Division {
+  return member.roleLabel === "Project & Innovation Team" ? "projects" : byPosition[member.position];
+}
+
 function role(member: TeamMember) {
-  return member.roleLabel === "Project & Innovation Team"
-    ? { en: "Projects & Innovation", id: "Proyek dan Inovasi" }
-    : titles[member.position];
+  return divisionOf(member) === "projects" ? divisions.projects : titles[member.position];
 }
 
 function profileGrid(count: number) {
@@ -63,10 +66,10 @@ export function TeamDirectory() {
   const choices = [
     { key: "all", label: t.team.all },
     ...Object.entries(divisions)
-      .filter(([key]) => team.some(member => byPosition[member.position] === key))
+      .filter(([key]) => team.some(member => divisionOf(member) === key))
       .map(([key, label]) => ({ key, label: label[language] })),
   ];
-  const visible = team.filter(member => filter === "all" || byPosition[member.position] === filter);
+  const visible = team.filter(member => filter === "all" || divisionOf(member) === filter);
 
   const single = visible.length === 1;
   const directory = useRef<HTMLElement>(null);
